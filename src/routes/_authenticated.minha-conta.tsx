@@ -33,7 +33,7 @@ interface Subscription {
   status: string;
   price_id: string;
   current_period_end: string | null;
-  cancel_at_period_end: boolean;
+  cancel_at_period_end: boolean | null;
 }
 
 const PRICE_LABEL: Record<string, string> = {

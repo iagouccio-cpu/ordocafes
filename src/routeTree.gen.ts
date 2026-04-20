@@ -17,6 +17,7 @@ import { Route as AssinaturaRouteImport } from './routes/assinatura'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AssinaturaSucessoRouteImport } from './routes/assinatura.sucesso'
+import { Route as AuthenticatedMinhaContaRouteImport } from './routes/_authenticated.minha-conta'
 import { Route as AuthenticatedAssinaturaCheckoutRouteImport } from './routes/_authenticated.assinatura.checkout'
 
 const MarketplaceRoute = MarketplaceRouteImport.update({
@@ -58,6 +59,11 @@ const AssinaturaSucessoRoute = AssinaturaSucessoRouteImport.update({
   path: '/sucesso',
   getParentRoute: () => AssinaturaRoute,
 } as any)
+const AuthenticatedMinhaContaRoute = AuthenticatedMinhaContaRouteImport.update({
+  id: '/minha-conta',
+  path: '/minha-conta',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedAssinaturaCheckoutRoute =
   AuthenticatedAssinaturaCheckoutRouteImport.update({
     id: '/assinatura/checkout',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/cadastro': typeof CadastroRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
+  '/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
   '/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
 }
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/cadastro': typeof CadastroRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
+  '/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
   '/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
 }
@@ -94,6 +102,7 @@ export interface FileRoutesById {
   '/cadastro': typeof CadastroRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
+  '/_authenticated/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
   '/_authenticated/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
 }
@@ -106,6 +115,7 @@ export interface FileRouteTypes {
     | '/cadastro'
     | '/login'
     | '/marketplace'
+    | '/minha-conta'
     | '/assinatura/sucesso'
     | '/assinatura/checkout'
   fileRoutesByTo: FileRoutesByTo
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
     | '/cadastro'
     | '/login'
     | '/marketplace'
+    | '/minha-conta'
     | '/assinatura/sucesso'
     | '/assinatura/checkout'
   id:
@@ -127,6 +138,7 @@ export interface FileRouteTypes {
     | '/cadastro'
     | '/login'
     | '/marketplace'
+    | '/_authenticated/minha-conta'
     | '/assinatura/sucesso'
     | '/_authenticated/assinatura/checkout'
   fileRoutesById: FileRoutesById
@@ -199,6 +211,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AssinaturaSucessoRouteImport
       parentRoute: typeof AssinaturaRoute
     }
+    '/_authenticated/minha-conta': {
+      id: '/_authenticated/minha-conta'
+      path: '/minha-conta'
+      fullPath: '/minha-conta'
+      preLoaderRoute: typeof AuthenticatedMinhaContaRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/assinatura/checkout': {
       id: '/_authenticated/assinatura/checkout'
       path: '/assinatura/checkout'
@@ -210,10 +229,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedMinhaContaRoute: typeof AuthenticatedMinhaContaRoute
   AuthenticatedAssinaturaCheckoutRoute: typeof AuthenticatedAssinaturaCheckoutRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedMinhaContaRoute: AuthenticatedMinhaContaRoute,
   AuthenticatedAssinaturaCheckoutRoute: AuthenticatedAssinaturaCheckoutRoute,
 }
 
