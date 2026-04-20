@@ -48,7 +48,6 @@ function CheckoutPage() {
   const [cepLoading, setCepLoading] = useState(false);
   const [cepError, setCepError] = useState<string | null>(null);
   const [showPayment, setShowPayment] = useState(false);
-  const profileComplete = isProfileComplete(profile);
 
   useEffect(() => {
     if (!user) return;
