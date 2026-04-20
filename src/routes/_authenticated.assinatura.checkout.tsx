@@ -1,6 +1,6 @@
 import { createFileRoute, useSearch, Link } from "@tanstack/react-router";
 import { useEffect, useState, FormEvent } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { StripeEmbeddedCheckout } from "@/components/StripeEmbeddedCheckout";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,6 +45,8 @@ function CheckoutPage() {
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cepLoading, setCepLoading] = useState(false);
+  const [cepError, setCepError] = useState<string | null>(null);
   const complete = isProfileComplete(profile);
 
   useEffect(() => {
@@ -85,6 +87,33 @@ function CheckoutPage() {
     if (err) setError(err.message);
   };
 
+  const lookupCep = async (rawCep: string) => {
+    const cep = rawCep.replace(/\D/g, "");
+    if (cep.length !== 8) return;
+    setCepError(null);
+    setCepLoading(true);
+    try {
+      const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+      const data = await res.json();
+      if (data.erro) {
+        setCepError("CEP não encontrado");
+        return;
+      }
+      setProfile((p) => ({
+        ...p,
+        zip_code: rawCep,
+        street: data.logradouro || p.street,
+        neighborhood: data.bairro || p.neighborhood,
+        city: data.localidade || p.city,
+        state: data.uf || p.state,
+      }));
+    } catch {
+      setCepError("Erro ao buscar CEP");
+    } finally {
+      setCepLoading(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 md:py-20">
       <div className="mb-8">
@@ -119,7 +148,37 @@ function CheckoutPage() {
             <Field label="Nome completo" value={profile.full_name ?? ""} onChange={(v) => setProfile({ ...profile, full_name: v })} required className="md:col-span-2" />
             <Field label="CPF" value={profile.cpf ?? ""} onChange={(v) => setProfile({ ...profile, cpf: v })} placeholder="000.000.000-00" required />
             <Field label="Telefone (WhatsApp)" value={profile.phone ?? ""} onChange={(v) => setProfile({ ...profile, phone: v })} placeholder="(41) 99999-9999" required />
-            <Field label="CEP" value={profile.zip_code ?? ""} onChange={(v) => setProfile({ ...profile, zip_code: v })} placeholder="80000-000" required />
+            <div>
+              <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                CEP <span className="ml-1 text-ember">*</span>
+              </label>
+              <div className="mt-2 flex gap-2">
+                <input
+                  type="text"
+                  required
+                  value={profile.zip_code ?? ""}
+                  placeholder="80000-000"
+                  onChange={(e) => {
+                    setCepError(null);
+                    const v = e.target.value;
+                    setProfile({ ...profile, zip_code: v });
+                    if (v.replace(/\D/g, "").length === 8) lookupCep(v);
+                  }}
+                  onBlur={(e) => lookupCep(e.target.value)}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-ember"
+                />
+                <button
+                  type="button"
+                  onClick={() => lookupCep(profile.zip_code ?? "")}
+                  disabled={cepLoading}
+                  className="inline-flex items-center justify-center rounded-lg border border-border px-3 text-muted-foreground hover:bg-secondary disabled:opacity-60"
+                  aria-label="Buscar CEP"
+                >
+                  {cepLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                </button>
+              </div>
+              {cepError && <p className="mt-1 text-xs text-destructive">{cepError}</p>}
+            </div>
             <Field label="Rua" value={profile.street ?? ""} onChange={(v) => setProfile({ ...profile, street: v })} required className="md:col-span-2" />
             <Field label="Número" value={profile.number ?? ""} onChange={(v) => setProfile({ ...profile, number: v })} required />
             <Field label="Complemento" value={profile.complement ?? ""} onChange={(v) => setProfile({ ...profile, complement: v })} />
