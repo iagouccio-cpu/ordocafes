@@ -1,5 +1,5 @@
 // Centraliza links externos para facilitar atualização.
-export const WHATSAPP_NUMBER = "5511999999999"; // TODO: substituir pelo número real
+export const WHATSAPP_NUMBER = "5541991062525";
 
 export const MERCADO_LIVRE = {
   amber:
