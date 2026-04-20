@@ -1,6 +1,6 @@
 import { createFileRoute, useSearch, Link } from "@tanstack/react-router";
 import { useEffect, useState, FormEvent } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { StripeEmbeddedCheckout } from "@/components/StripeEmbeddedCheckout";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,6 +45,8 @@ function CheckoutPage() {
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cepLoading, setCepLoading] = useState(false);
+  const [cepError, setCepError] = useState<string | null>(null);
   const complete = isProfileComplete(profile);
 
   useEffect(() => {
@@ -83,6 +85,33 @@ function CheckoutPage() {
       .upsert({ user_id: user.id, ...profile }, { onConflict: "user_id" });
     setSaving(false);
     if (err) setError(err.message);
+  };
+
+  const lookupCep = async (rawCep: string) => {
+    const cep = rawCep.replace(/\D/g, "");
+    if (cep.length !== 8) return;
+    setCepError(null);
+    setCepLoading(true);
+    try {
+      const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+      const data = await res.json();
+      if (data.erro) {
+        setCepError("CEP não encontrado");
+        return;
+      }
+      setProfile((p) => ({
+        ...p,
+        zip_code: rawCep,
+        street: data.logradouro || p.street,
+        neighborhood: data.bairro || p.neighborhood,
+        city: data.localidade || p.city,
+        state: data.uf || p.state,
+      }));
+    } catch {
+      setCepError("Erro ao buscar CEP");
+    } finally {
+      setCepLoading(false);
+    }
   };
 
   return (
