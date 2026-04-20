@@ -1,0 +1,76 @@
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { Menu, X } from "lucide-react";
+
+const navItems = [
+  { to: "/", label: "Início" },
+  { to: "/marketplace", label: "Comprar" },
+  { to: "/assinatura", label: "Assinatura" },
+  { to: "/blog", label: "Blog" },
+] as const;
+
+export function SiteHeader() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-50 w-full bg-ink text-cream">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 md:px-8">
+        <Link to="/" className="font-display text-2xl font-black tracking-wide">
+          ORDO
+          <span className="ml-2 text-[10px] font-sans font-normal uppercase tracking-[0.25em] text-cream/60">
+            Cafés Especiais
+          </span>
+        </Link>
+
+        <nav className="hidden items-center gap-8 md:flex">
+          {navItems.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="text-sm font-medium text-cream/80 transition-colors hover:text-ember"
+              activeProps={{ className: "text-ember" }}
+              activeOptions={{ exact: item.to === "/" }}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <Link
+          to="/assinatura"
+          className="hidden rounded-full bg-ember px-5 py-2 text-sm font-semibold text-ember-foreground transition-transform hover:scale-105 md:inline-flex"
+        >
+          Assinar
+        </Link>
+
+        <button
+          type="button"
+          aria-label="Abrir menu"
+          className="md:hidden"
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+        </button>
+      </div>
+
+      {open && (
+        <div className="border-t border-cream/10 bg-ink md:hidden">
+          <nav className="flex flex-col px-5 py-4">
+            {navItems.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setOpen(false)}
+                className="py-3 text-base font-medium text-cream/80"
+                activeProps={{ className: "text-ember" }}
+                activeOptions={{ exact: item.to === "/" }}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      )}
+    </header>
+  );
+}
