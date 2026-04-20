@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
+import { OrdoLogo } from "./OrdoLogo";
 
 const navItems = [
   { to: "/", label: "Início" },
@@ -15,9 +16,9 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 w-full bg-ink text-cream">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 md:px-8">
-        <Link to="/" className="font-display text-2xl font-black tracking-wide">
-          ORDO
-          <span className="ml-2 text-[10px] font-sans font-normal uppercase tracking-[0.25em] text-cream/60">
+        <Link to="/" className="flex items-center gap-3" aria-label="Ordo Cafés Especiais — Início">
+          <OrdoLogo variant="cream" className="h-9 w-auto md:h-10" />
+          <span className="hidden text-[10px] font-sans font-normal uppercase tracking-[0.3em] text-cream/60 sm:inline">
             Cafés Especiais
           </span>
         </Link>
