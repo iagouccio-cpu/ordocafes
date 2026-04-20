@@ -1,13 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { Instagram } from "lucide-react";
+import { OrdoLogo } from "./OrdoLogo";
 
 export function SiteFooter() {
   return (
     <footer className="bg-ink text-cream/80">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-3 md:px-8">
         <div>
-          <p className="font-display text-3xl font-black text-cream">ORDO</p>
-          <p className="mt-1 text-xs uppercase tracking-[0.25em] text-cream/50">
+          <OrdoLogo variant="cream" className="h-10 w-auto" />
+          <p className="mt-3 text-xs uppercase tracking-[0.3em] text-cream/50">
             Cafés Especiais
           </p>
           <p className="mt-5 max-w-xs text-sm leading-relaxed">

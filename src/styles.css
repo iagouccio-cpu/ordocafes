@@ -6,12 +6,12 @@
 
 /*
  * ORDO Cafés Especiais — Design System
- * Identidade: preto profundo + laranja queimado das embalagens.
- * Tipografia: Playfair Display (display, ecoa o logo Ordo) + Inter (corpo).
+ * Identidade: preto profundo (ink) + cream das embalagens + laranja queimado.
+ * Tipografia: DM Serif Display (display, ecoa o letreiro do logo Ordo) + Inter (corpo).
  */
 
 @theme inline {
-  --font-display: "Playfair Display", Georgia, serif;
+  --font-display: "DM Serif Display", "Playfair Display", Georgia, serif;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
@@ -54,15 +54,15 @@
 :root {
   --radius: 0.25rem;
 
-  /* Core surfaces */
-  --background: oklch(0.985 0.005 60);   /* warm off-white */
-  --foreground: oklch(0.16 0.015 50);    /* near black, warm */
+  /* Core surfaces — alinhado às embalagens Ordo */
+  --background: oklch(0.965 0.022 82);   /* cream da embalagem */
+  --foreground: oklch(0.16 0.012 50);    /* ink quase preto */
 
-  --ink: oklch(0.13 0.012 50);           /* deep coffee black */
-  --cream: oklch(0.965 0.018 75);        /* label cream */
-  --ember: oklch(0.62 0.155 38);         /* burnt orange (Amber/Bold) */
+  --ink: oklch(0.155 0.012 50);          /* preto profundo do letreiro */
+  --cream: oklch(0.965 0.022 82);        /* cream exato das etiquetas */
+  --ember: oklch(0.62 0.155 38);         /* laranja queimado (Amber/Bold) */
   --ember-deep: oklch(0.5 0.16 35);      /* Barrel deep red-orange */
-  --ember-foreground: oklch(0.98 0.01 75);
+  --ember-foreground: oklch(0.965 0.022 82);
 
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
@@ -134,7 +134,8 @@
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    font-weight: 400;
+    letter-spacing: -0.005em;
   }
 }
 
