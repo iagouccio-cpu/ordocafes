@@ -47,7 +47,8 @@ function CheckoutPage() {
   const [error, setError] = useState<string | null>(null);
   const [cepLoading, setCepLoading] = useState(false);
   const [cepError, setCepError] = useState<string | null>(null);
-  const complete = isProfileComplete(profile);
+  const [showPayment, setShowPayment] = useState(false);
+  const profileComplete = isProfileComplete(profile);
 
   useEffect(() => {
     if (!user) return;
@@ -67,6 +68,8 @@ function CheckoutPage() {
           city: p.city ?? "",
           state: p.state ?? "",
         });
+        // If profile was already complete on load, jump straight to payment
+        if (isProfileComplete(p)) setShowPayment(true);
       }
       setLoading(false);
     });
@@ -84,7 +87,15 @@ function CheckoutPage() {
       .from("profiles")
       .upsert({ user_id: user.id, ...profile }, { onConflict: "user_id" });
     setSaving(false);
-    if (err) setError(err.message);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    if (!isProfileComplete(profile)) {
+      setError("Preencha todos os campos obrigatórios.");
+      return;
+    }
+    setShowPayment(true);
   };
 
   const lookupCep = async (rawCep: string) => {
