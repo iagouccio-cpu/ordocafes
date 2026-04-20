@@ -1,6 +1,10 @@
 import { createFileRoute, useSearch, Link } from "@tanstack/react-router";
+import { useEffect, useState, FormEvent } from "react";
+import { Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { StripeEmbeddedCheckout } from "@/components/StripeEmbeddedCheckout";
+import { supabase } from "@/integrations/supabase/client";
+import { fetchProfile, isProfileComplete, ShippingProfile } from "@/lib/profile";
 
 type CheckoutSearch = { plan?: "amber_mensal" | "amber_anual" };
 
@@ -26,6 +30,60 @@ function CheckoutPage() {
   const search = useSearch({ from: "/_authenticated/assinatura/checkout" });
   const { user } = useAuth();
   const plan = search.plan || "amber_mensal";
+  const [loading, setLoading] = useState(true);
+  const [profile, setProfile] = useState<ShippingProfile>({
+    full_name: "",
+    cpf: "",
+    phone: "",
+    zip_code: "",
+    street: "",
+    number: "",
+    complement: "",
+    neighborhood: "",
+    city: "",
+    state: "",
+  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const complete = isProfileComplete(profile);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    fetchProfile(user.id).then((p) => {
+      if (!active) return;
+      if (p) {
+        setProfile({
+          full_name: p.full_name ?? "",
+          cpf: p.cpf ?? "",
+          phone: p.phone ?? "",
+          zip_code: p.zip_code ?? "",
+          street: p.street ?? "",
+          number: p.number ?? "",
+          complement: p.complement ?? "",
+          neighborhood: p.neighborhood ?? "",
+          city: p.city ?? "",
+          state: p.state ?? "",
+        });
+      }
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  const handleSave = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setSaving(true);
+    setError(null);
+    const { error: err } = await supabase
+      .from("profiles")
+      .upsert({ user_id: user.id, ...profile }, { onConflict: "user_id" });
+    setSaving(false);
+    if (err) setError(err.message);
+  };
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 md:py-20">
@@ -41,16 +99,95 @@ function CheckoutPage() {
         </p>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-3 shadow-soft md:p-6">
-        {user && (
-          <StripeEmbeddedCheckout
-            priceId={plan}
-            customerEmail={user.email}
-            userId={user.id}
-            returnUrl={`${window.location.origin}/assinatura/sucesso?session_id={CHECKOUT_SESSION_ID}`}
-          />
-        )}
-      </div>
+      {loading ? (
+        <div className="flex min-h-[40vh] items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : !complete ? (
+        <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
+            Passo 1 de 2 · Dados de entrega
+          </p>
+          <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
+            Antes de pagar, complete seu endereço
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Precisamos desses dados para enviar o Amber toda semana.
+          </p>
+
+          <form onSubmit={handleSave} className="mt-8 grid gap-4 md:grid-cols-2">
+            <Field label="Nome completo" value={profile.full_name ?? ""} onChange={(v) => setProfile({ ...profile, full_name: v })} required className="md:col-span-2" />
+            <Field label="CPF" value={profile.cpf ?? ""} onChange={(v) => setProfile({ ...profile, cpf: v })} placeholder="000.000.000-00" required />
+            <Field label="Telefone (WhatsApp)" value={profile.phone ?? ""} onChange={(v) => setProfile({ ...profile, phone: v })} placeholder="(41) 99999-9999" required />
+            <Field label="CEP" value={profile.zip_code ?? ""} onChange={(v) => setProfile({ ...profile, zip_code: v })} placeholder="80000-000" required />
+            <Field label="Rua" value={profile.street ?? ""} onChange={(v) => setProfile({ ...profile, street: v })} required className="md:col-span-2" />
+            <Field label="Número" value={profile.number ?? ""} onChange={(v) => setProfile({ ...profile, number: v })} required />
+            <Field label="Complemento" value={profile.complement ?? ""} onChange={(v) => setProfile({ ...profile, complement: v })} />
+            <Field label="Bairro" value={profile.neighborhood ?? ""} onChange={(v) => setProfile({ ...profile, neighborhood: v })} required />
+            <Field label="Cidade" value={profile.city ?? ""} onChange={(v) => setProfile({ ...profile, city: v })} required />
+            <Field label="UF" value={profile.state ?? ""} onChange={(v) => setProfile({ ...profile, state: v.toUpperCase().slice(0, 2) })} placeholder="PR" required />
+
+            <div className="md:col-span-2 flex items-center gap-4 pt-2">
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 rounded-full bg-ember px-6 py-3 text-sm font-semibold text-ember-foreground hover:scale-[1.02] disabled:opacity-60"
+              >
+                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                Salvar e continuar para pagamento
+              </button>
+              {error && <span className="text-sm text-destructive">{error}</span>}
+            </div>
+          </form>
+        </section>
+      ) : (
+        <div className="rounded-2xl border border-border bg-card p-3 shadow-soft md:p-6">
+          <p className="mb-4 px-3 pt-2 text-xs font-semibold uppercase tracking-[0.25em] text-ember md:px-0 md:pt-0">
+            Passo 2 de 2 · Pagamento
+          </p>
+          {user && (
+            <StripeEmbeddedCheckout
+              priceId={plan}
+              customerEmail={user.email}
+              userId={user.id}
+              returnUrl={`${window.location.origin}/assinatura/sucesso?session_id={CHECKOUT_SESSION_ID}`}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Field({
+  label,
+  value,
+  onChange,
+  placeholder,
+  required,
+  className,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  required?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        {label}
+        {required && <span className="ml-1 text-ember">*</span>}
+      </label>
+      <input
+        type="text"
+        value={value}
+        required={required}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-ember"
+      />
     </div>
   );
 }

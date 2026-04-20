@@ -41,6 +41,28 @@ serve(async (req) => {
     const env = ((environment as string) || "sandbox") as StripeEnv;
     const stripe = createStripeClient(env);
 
+    // Require complete shipping profile before allowing checkout
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("full_name, cpf, phone, zip_code, street, number, neighborhood, city, state")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    const required = ["full_name", "cpf", "phone", "zip_code", "street", "number", "neighborhood", "city", "state"];
+    const missing = required.filter((f) => {
+      const v = profile?.[f as keyof typeof profile];
+      return typeof v !== "string" || v.trim().length === 0;
+    });
+    if (missing.length > 0) {
+      return new Response(
+        JSON.stringify({ error: "Complete seus dados de entrega antes de pagar.", missing }),
+        {
+          status: 422,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        },
+      );
+    }
+
     const prices = await stripe.prices.list({ lookup_keys: [priceId] });
     if (!prices.data.length) {
       return new Response(JSON.stringify({ error: "Price not found" }), {
@@ -73,6 +95,18 @@ serve(async (req) => {
       }
     }
 
+    const shippingMeta = {
+      shipping_full_name: profile!.full_name!,
+      shipping_cpf: profile!.cpf!,
+      shipping_phone: profile!.phone!,
+      shipping_zip: profile!.zip_code!,
+      shipping_street: profile!.street!,
+      shipping_number: profile!.number!,
+      shipping_neighborhood: profile!.neighborhood!,
+      shipping_city: profile!.city!,
+      shipping_state: profile!.state!,
+    };
+
     const session = await stripe.checkout.sessions.create({
       line_items: [{ price: stripePrice.id, quantity: 1 }],
       mode: isRecurring ? "subscription" : "payment",
@@ -81,9 +115,9 @@ serve(async (req) => {
         returnUrl ||
         `${req.headers.get("origin")}/assinatura/sucesso?session_id={CHECKOUT_SESSION_ID}`,
       customer_email: user.email,
-      metadata: { userId: user.id },
+      metadata: { userId: user.id, ...shippingMeta },
       ...(isRecurring && {
-        subscription_data: { metadata: { userId: user.id } },
+        subscription_data: { metadata: { userId: user.id, ...shippingMeta } },
       }),
     });
 
