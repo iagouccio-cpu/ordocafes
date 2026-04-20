@@ -4,11 +4,11 @@ import { OrdoLogo } from "./OrdoLogo";
 
 export function SiteFooter() {
   return (
-    <footer className="bg-ink text-cream/80">
+    <footer className="bg-cream text-ink/75 border-t border-ink/10">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-3 md:px-8">
         <div>
-          <OrdoLogo variant="cream" className="h-10 w-auto" />
-          <p className="mt-3 text-xs uppercase tracking-[0.3em] text-cream/50">
+          <OrdoLogo variant="ink" className="h-10 w-auto" />
+          <p className="mt-3 text-xs uppercase tracking-[0.3em] text-ink/55">
             Cafés Especiais
           </p>
           <p className="mt-5 max-w-xs text-sm leading-relaxed">
@@ -18,7 +18,7 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-cream/50">
+          <p className="text-xs font-semibold uppercase tracking-widest text-ink/55">
             Navegação
           </p>
           <ul className="mt-5 space-y-3 text-sm">
@@ -30,7 +30,7 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-cream/50">
+          <p className="text-xs font-semibold uppercase tracking-widest text-ink/55">
             Contato
           </p>
           <a
@@ -46,8 +46,8 @@ export function SiteFooter() {
         </div>
       </div>
 
-      <div className="border-t border-cream/10">
-        <p className="mx-auto max-w-7xl px-5 py-5 text-xs text-cream/50 md:px-8">
+      <div className="border-t border-ink/10">
+        <p className="mx-auto max-w-7xl px-5 py-5 text-xs text-ink/55 md:px-8">
           © {new Date().getFullYear()} Ordo Cafés Especiais. Todos os direitos reservados.
         </p>
       </div>
