@@ -14,7 +14,10 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as AssinaturaRouteImport } from './routes/assinatura'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AssinaturaSucessoRouteImport } from './routes/assinatura.sucesso'
+import { Route as AuthenticatedAssinaturaCheckoutRouteImport } from './routes/_authenticated.assinatura.checkout'
 
 const MarketplaceRoute = MarketplaceRouteImport.update({
   id: '/marketplace',
@@ -41,36 +44,58 @@ const AssinaturaRoute = AssinaturaRouteImport.update({
   path: '/assinatura',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AssinaturaSucessoRoute = AssinaturaSucessoRouteImport.update({
+  id: '/sucesso',
+  path: '/sucesso',
+  getParentRoute: () => AssinaturaRoute,
+} as any)
+const AuthenticatedAssinaturaCheckoutRoute =
+  AuthenticatedAssinaturaCheckoutRouteImport.update({
+    id: '/assinatura/checkout',
+    path: '/assinatura/checkout',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/assinatura': typeof AssinaturaRoute
+  '/assinatura': typeof AssinaturaRouteWithChildren
   '/blog': typeof BlogRoute
   '/cadastro': typeof CadastroRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
+  '/assinatura/sucesso': typeof AssinaturaSucessoRoute
+  '/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/assinatura': typeof AssinaturaRoute
+  '/assinatura': typeof AssinaturaRouteWithChildren
   '/blog': typeof BlogRoute
   '/cadastro': typeof CadastroRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
+  '/assinatura/sucesso': typeof AssinaturaSucessoRoute
+  '/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/assinatura': typeof AssinaturaRoute
+  '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/assinatura': typeof AssinaturaRouteWithChildren
   '/blog': typeof BlogRoute
   '/cadastro': typeof CadastroRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
+  '/assinatura/sucesso': typeof AssinaturaSucessoRoute
+  '/_authenticated/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -81,21 +106,35 @@ export interface FileRouteTypes {
     | '/cadastro'
     | '/login'
     | '/marketplace'
+    | '/assinatura/sucesso'
+    | '/assinatura/checkout'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/assinatura' | '/blog' | '/cadastro' | '/login' | '/marketplace'
-  id:
-    | '__root__'
+  to:
     | '/'
     | '/assinatura'
     | '/blog'
     | '/cadastro'
     | '/login'
     | '/marketplace'
+    | '/assinatura/sucesso'
+    | '/assinatura/checkout'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/assinatura'
+    | '/blog'
+    | '/cadastro'
+    | '/login'
+    | '/marketplace'
+    | '/assinatura/sucesso'
+    | '/_authenticated/assinatura/checkout'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AssinaturaRoute: typeof AssinaturaRoute
+  AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  AssinaturaRoute: typeof AssinaturaRouteWithChildren
   BlogRoute: typeof BlogRoute
   CadastroRoute: typeof CadastroRoute
   LoginRoute: typeof LoginRoute
@@ -139,6 +178,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AssinaturaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -146,12 +192,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/assinatura/sucesso': {
+      id: '/assinatura/sucesso'
+      path: '/sucesso'
+      fullPath: '/assinatura/sucesso'
+      preLoaderRoute: typeof AssinaturaSucessoRouteImport
+      parentRoute: typeof AssinaturaRoute
+    }
+    '/_authenticated/assinatura/checkout': {
+      id: '/_authenticated/assinatura/checkout'
+      path: '/assinatura/checkout'
+      fullPath: '/assinatura/checkout'
+      preLoaderRoute: typeof AuthenticatedAssinaturaCheckoutRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
+interface AuthenticatedRouteChildren {
+  AuthenticatedAssinaturaCheckoutRoute: typeof AuthenticatedAssinaturaCheckoutRoute
+}
+
+const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAssinaturaCheckoutRoute: AuthenticatedAssinaturaCheckoutRoute,
+}
+
+const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
+  AuthenticatedRouteChildren,
+)
+
+interface AssinaturaRouteChildren {
+  AssinaturaSucessoRoute: typeof AssinaturaSucessoRoute
+}
+
+const AssinaturaRouteChildren: AssinaturaRouteChildren = {
+  AssinaturaSucessoRoute: AssinaturaSucessoRoute,
+}
+
+const AssinaturaRouteWithChildren = AssinaturaRoute._addFileChildren(
+  AssinaturaRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AssinaturaRoute: AssinaturaRoute,
+  AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  AssinaturaRoute: AssinaturaRouteWithChildren,
   BlogRoute: BlogRoute,
   CadastroRoute: CadastroRoute,
   LoginRoute: LoginRoute,
@@ -160,3 +245,12 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}
