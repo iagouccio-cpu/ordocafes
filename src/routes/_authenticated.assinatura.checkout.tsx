@@ -47,7 +47,7 @@ function CheckoutPage() {
   const [error, setError] = useState<string | null>(null);
   const [cepLoading, setCepLoading] = useState(false);
   const [cepError, setCepError] = useState<string | null>(null);
-  const complete = isProfileComplete(profile);
+  const [showPayment, setShowPayment] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -67,6 +67,8 @@ function CheckoutPage() {
           city: p.city ?? "",
           state: p.state ?? "",
         });
+        // If profile was already complete on load, jump straight to payment
+        if (isProfileComplete(p)) setShowPayment(true);
       }
       setLoading(false);
     });
@@ -84,7 +86,15 @@ function CheckoutPage() {
       .from("profiles")
       .upsert({ user_id: user.id, ...profile }, { onConflict: "user_id" });
     setSaving(false);
-    if (err) setError(err.message);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    if (!isProfileComplete(profile)) {
+      setError("Preencha todos os campos obrigatórios.");
+      return;
+    }
+    setShowPayment(true);
   };
 
   const lookupCep = async (rawCep: string) => {
@@ -132,7 +142,7 @@ function CheckoutPage() {
         <div className="flex min-h-[40vh] items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
-      ) : !complete ? (
+      ) : !showPayment ? (
         <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
             Passo 1 de 2 · Dados de entrega
