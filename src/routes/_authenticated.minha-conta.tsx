@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, FormEvent } from "react";
-import { Loader2, ExternalLink, LogOut } from "lucide-react";
+import { Loader2, ExternalLink, LogOut, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { getStripeEnvironment } from "@/lib/stripe";
@@ -60,6 +60,8 @@ function MinhaContaPage() {
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [portalLoading, setPortalLoading] = useState(false);
+  const [cepLoading, setCepLoading] = useState(false);
+  const [cepError, setCepError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
