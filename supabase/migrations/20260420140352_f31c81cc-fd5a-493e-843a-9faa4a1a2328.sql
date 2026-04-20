@@ -1,0 +1,1 @@
+DELETE FROM public.subscriptions WHERE stripe_subscription_id = 'sub_1TOID4PvwGUlqZ4nwYtLSldo';
