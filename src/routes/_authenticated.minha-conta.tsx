@@ -280,7 +280,9 @@ function MinhaContaPage() {
                 placeholder="80000-000"
                 onChange={(e) => {
                   setCepError(null);
-                  setProfile({ ...profile, zip_code: e.target.value });
+                  const v = e.target.value;
+                  setProfile({ ...profile, zip_code: v });
+                  if (v.replace(/\D/g, "").length === 8) lookupCep(v);
                 }}
                 onBlur={(e) => {
                   const cep = e.target.value.replace(/\D/g, "");
