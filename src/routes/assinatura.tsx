@@ -1,22 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Coffee, Calendar, Truck, Sparkles } from "lucide-react";
 import amberImg from "@/assets/amber-bag.png";
-import { whatsappLink } from "@/lib/site";
+import { useAuth } from "@/contexts/AuthContext";
 
 export const Route = createFileRoute("/assinatura")({
   head: () => ({
     meta: [
       { title: "Assinatura Amber — um café especial por semana | Ordo" },
-      {
-        name: "description",
-        content:
-          "Assine o Amber da Ordo: um café especial por semana, em casa. Plano mensal R$189 ou anual R$179/mês.",
-      },
+      { name: "description", content: "Assine o Amber: um café especial por semana, em casa. Mensal R$189 ou anual R$179/mês." },
       { property: "og:title", content: "Assinatura Amber — Ordo Cafés" },
-      {
-        property: "og:description",
-        content: "Receba o Amber toda semana. Mensal R$189 ou anual R$179/mês.",
-      },
+      { property: "og:description", content: "Receba o Amber toda semana. Mensal R$189 ou anual R$179/mês." },
     ],
   }),
   component: AssinaturaPage,
@@ -30,26 +23,8 @@ const benefits = [
 ];
 
 const plans = [
-  {
-    id: "mensal",
-    name: "Mensal",
-    price: "189",
-    period: "/mês",
-    note: "Cancele quando quiser",
-    highlight: false,
-    waMessage:
-      "Olá! Quero assinar o plano MENSAL do Amber (R$189/mês) — 1 pacote por semana.",
-  },
-  {
-    id: "anual",
-    name: "Anual",
-    price: "179",
-    period: "/mês",
-    note: "Equivalente a R$2.148/ano · Economize R$120",
-    highlight: true,
-    waMessage:
-      "Olá! Quero assinar o plano ANUAL do Amber (R$179/mês, cobrado anualmente).",
-  },
+  { id: "amber_mensal" as const, name: "Mensal", price: "189", period: "/mês", note: "Cancele quando quiser", highlight: false },
+  { id: "amber_anual" as const, name: "Anual", price: "179", period: "/mês", note: "Equivalente a R$2.148/ano · Economize R$120", highlight: true },
 ];
 
 const includes = [
@@ -60,23 +35,22 @@ const includes = [
 ];
 
 function AssinaturaPage() {
+  const { user } = useAuth();
+
   return (
     <>
       {/* HERO */}
       <section className="bg-gradient-ink text-cream">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 md:grid-cols-2 md:px-8 md:py-28">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember">
-              Assinatura Ordo · Amber
-            </p>
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember">Assinatura Ordo · Amber</p>
             <h1 className="mt-4 font-display text-5xl font-black leading-[1.05] md:text-6xl">
               Um café especial,
               <span className="block text-ember">toda semana.</span>
             </h1>
             <p className="mt-6 max-w-lg text-base leading-relaxed text-cream/80">
-              O Amber é o nosso café-conforto: caramelo, chocolate e castanha em
-              equilíbrio. Receba um pacote semanal direto na sua casa, sempre
-              recém-torrado.
+              O Amber é o nosso café-conforto: caramelo, chocolate e castanha em equilíbrio.
+              Receba um pacote semanal direto na sua casa, sempre recém-torrado.
             </p>
 
             <ul className="mt-8 space-y-3 text-sm">
@@ -91,14 +65,7 @@ function AssinaturaPage() {
 
           <div className="relative flex items-center justify-center">
             <div className="absolute h-72 w-72 rounded-full bg-ember/30 blur-3xl md:h-96 md:w-96" />
-            <img
-              src={amberImg}
-              alt="Pacote Ordo Amber — café especial brasileiro"
-              width={880}
-              height={1100}
-              loading="eager"
-              className="relative max-h-[520px] w-auto drop-shadow-2xl"
-            />
+            <img src={amberImg} alt="Pacote Ordo Amber — café especial brasileiro" width={880} height={1100} loading="eager" className="relative max-h-[520px] w-auto drop-shadow-2xl" />
           </div>
         </div>
       </section>
@@ -107,20 +74,19 @@ function AssinaturaPage() {
       <section className="bg-background py-24">
         <div className="mx-auto max-w-6xl px-5 md:px-8">
           <div className="mb-14 text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember">
-              Escolha seu plano
-            </p>
-            <h2 className="mt-4 font-display text-4xl font-black text-foreground md:text-5xl">
-              Assine do seu jeito.
-            </h2>
-            <p className="mt-4 text-muted-foreground">
-              Mesmo café, mesma frequência. Você decide o compromisso.
-            </p>
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember">Escolha seu plano</p>
+            <h2 className="mt-4 font-display text-4xl font-black text-foreground md:text-5xl">Assine do seu jeito.</h2>
+            <p className="mt-4 text-muted-foreground">Mesmo café, mesma frequência. Você decide o compromisso.</p>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
             {plans.map((plan) => {
               const isHighlight = plan.highlight;
+              const checkoutHref = user ? "/assinatura/checkout" : "/login";
+              const checkoutSearch = user
+                ? { plan: plan.id }
+                : { redirect: `/assinatura/checkout?plan=${plan.id}` };
+
               return (
                 <div
                   key={plan.id}
@@ -136,95 +102,57 @@ function AssinaturaPage() {
                     </span>
                   )}
 
-                  <p
-                    className={`text-xs font-semibold uppercase tracking-[0.25em] ${
-                      isHighlight ? "text-ember" : "text-muted-foreground"
-                    }`}
-                  >
+                  <p className={`text-xs font-semibold uppercase tracking-[0.25em] ${isHighlight ? "text-ember" : "text-muted-foreground"}`}>
                     Plano {plan.name}
                   </p>
 
                   <div className="mt-6 flex items-baseline gap-1">
                     <span className="text-2xl font-semibold">R$</span>
-                    <span className="font-display text-7xl font-black leading-none">
-                      {plan.price}
-                    </span>
-                    <span
-                      className={`text-base ${
-                        isHighlight ? "text-cream/70" : "text-muted-foreground"
-                      }`}
-                    >
-                      {plan.period}
-                    </span>
+                    <span className="font-display text-7xl font-black leading-none">{plan.price}</span>
+                    <span className={`text-base ${isHighlight ? "text-cream/70" : "text-muted-foreground"}`}>{plan.period}</span>
                   </div>
-                  <p
-                    className={`mt-2 text-sm ${
-                      isHighlight ? "text-cream/70" : "text-muted-foreground"
-                    }`}
-                  >
-                    {plan.note}
-                  </p>
+                  <p className={`mt-2 text-sm ${isHighlight ? "text-cream/70" : "text-muted-foreground"}`}>{plan.note}</p>
 
                   <ul className="mt-8 space-y-3 text-sm">
                     {includes.map((item) => (
                       <li key={item} className="flex items-start gap-2">
-                        <Check
-                          className={`mt-0.5 h-4 w-4 flex-shrink-0 ${
-                            isHighlight ? "text-ember" : "text-foreground"
-                          }`}
-                          strokeWidth={2.5}
-                        />
-                        <span className={isHighlight ? "text-cream/85" : "text-muted-foreground"}>
-                          {item}
-                        </span>
+                        <Check className={`mt-0.5 h-4 w-4 flex-shrink-0 ${isHighlight ? "text-ember" : "text-foreground"}`} strokeWidth={2.5} />
+                        <span className={isHighlight ? "text-cream/85" : "text-muted-foreground"}>{item}</span>
                       </li>
                     ))}
                   </ul>
 
-                  <a
-                    href={whatsappLink(plan.waMessage)}
-                    target="_blank"
-                    rel="noreferrer"
+                  <Link
+                    to={checkoutHref}
+                    search={checkoutSearch as any}
                     className={`mt-10 inline-flex items-center justify-center rounded-full px-6 py-3.5 text-sm font-semibold transition-transform hover:scale-[1.02] ${
-                      isHighlight
-                        ? "bg-ember text-ember-foreground"
-                        : "bg-foreground text-background"
+                      isHighlight ? "bg-ember text-ember-foreground" : "bg-foreground text-background"
                     }`}
                   >
-                    Quero o plano {plan.name.toLowerCase()}
-                  </a>
+                    {user ? `Assinar plano ${plan.name.toLowerCase()}` : "Entrar para assinar"}
+                  </Link>
                 </div>
               );
             })}
           </div>
 
-          <p className="mt-10 text-center text-xs text-muted-foreground">
-            Pagamento e ativação combinados pelo WhatsApp. Em breve checkout 100%
-            online.
-          </p>
+          {!user && (
+            <p className="mt-8 text-center text-xs text-muted-foreground">
+              Você precisa criar uma conta antes de assinar — leva menos de 1 minuto.
+            </p>
+          )}
         </div>
       </section>
 
       {/* FAQ */}
       <section className="bg-secondary py-20">
         <div className="mx-auto max-w-3xl px-5 md:px-8">
-          <h2 className="font-display text-3xl font-black text-foreground md:text-4xl">
-            Perguntas frequentes
-          </h2>
+          <h2 className="font-display text-3xl font-black text-foreground md:text-4xl">Perguntas frequentes</h2>
           <div className="mt-10 space-y-6">
             {[
-              {
-                q: "Como funciona a entrega?",
-                a: "Você recebe 1 pacote do Amber por semana (4 por mês), com frete grátis incluso para todo o Brasil.",
-              },
-              {
-                q: "Posso pausar ou cancelar?",
-                a: "Sim, a qualquer momento. No plano mensal não há fidelidade. No plano anual você economiza 5% e tem prioridade em lançamentos.",
-              },
-              {
-                q: "O café é torrado na hora?",
-                a: "Cada lote é torrado com inspeção minuciosa e enviado em até 7 dias após a torra para garantir frescor máximo na xícara.",
-              },
+              { q: "Como funciona a entrega?", a: "Você recebe 1 pacote do Amber por semana (4 por mês), com frete grátis incluso para todo o Brasil." },
+              { q: "Posso pausar ou cancelar?", a: "Sim, a qualquer momento pelo seu painel. O acesso continua até o fim do período já pago." },
+              { q: "O café é torrado na hora?", a: "Cada lote é torrado com inspeção minuciosa e enviado em até 7 dias após a torra." },
             ].map((item) => (
               <div key={item.q} className="rounded-xl border border-border bg-card p-6">
                 <p className="font-display text-lg font-bold text-foreground">{item.q}</p>
