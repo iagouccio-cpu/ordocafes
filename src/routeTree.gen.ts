@@ -10,13 +10,29 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as AssinaturaRouteImport } from './routes/assinatura'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AssinaturaSucessoRouteImport } from './routes/assinatura.sucesso'
+import { Route as AuthenticatedMinhaContaRouteImport } from './routes/_authenticated.minha-conta'
+import { Route as AuthenticatedAssinaturaCheckoutRouteImport } from './routes/_authenticated.assinatura.checkout'
 
 const MarketplaceRoute = MarketplaceRouteImport.update({
   id: '/marketplace',
   path: '/marketplace',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CadastroRoute = CadastroRouteImport.update({
+  id: '/cadastro',
+  path: '/cadastro',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogRoute = BlogRouteImport.update({
@@ -29,43 +45,111 @@ const AssinaturaRoute = AssinaturaRouteImport.update({
   path: '/assinatura',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AssinaturaSucessoRoute = AssinaturaSucessoRouteImport.update({
+  id: '/sucesso',
+  path: '/sucesso',
+  getParentRoute: () => AssinaturaRoute,
+} as any)
+const AuthenticatedMinhaContaRoute = AuthenticatedMinhaContaRouteImport.update({
+  id: '/minha-conta',
+  path: '/minha-conta',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAssinaturaCheckoutRoute =
+  AuthenticatedAssinaturaCheckoutRouteImport.update({
+    id: '/assinatura/checkout',
+    path: '/assinatura/checkout',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/assinatura': typeof AssinaturaRoute
+  '/assinatura': typeof AssinaturaRouteWithChildren
   '/blog': typeof BlogRoute
+  '/cadastro': typeof CadastroRoute
+  '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
+  '/minha-conta': typeof AuthenticatedMinhaContaRoute
+  '/assinatura/sucesso': typeof AssinaturaSucessoRoute
+  '/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/assinatura': typeof AssinaturaRoute
+  '/assinatura': typeof AssinaturaRouteWithChildren
   '/blog': typeof BlogRoute
+  '/cadastro': typeof CadastroRoute
+  '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
+  '/minha-conta': typeof AuthenticatedMinhaContaRoute
+  '/assinatura/sucesso': typeof AssinaturaSucessoRoute
+  '/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/assinatura': typeof AssinaturaRoute
+  '/_authenticated': typeof AuthenticatedRouteWithChildren
+  '/assinatura': typeof AssinaturaRouteWithChildren
   '/blog': typeof BlogRoute
+  '/cadastro': typeof CadastroRoute
+  '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
+  '/_authenticated/minha-conta': typeof AuthenticatedMinhaContaRoute
+  '/assinatura/sucesso': typeof AssinaturaSucessoRoute
+  '/_authenticated/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/assinatura' | '/blog' | '/marketplace'
+  fullPaths:
+    | '/'
+    | '/assinatura'
+    | '/blog'
+    | '/cadastro'
+    | '/login'
+    | '/marketplace'
+    | '/minha-conta'
+    | '/assinatura/sucesso'
+    | '/assinatura/checkout'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/assinatura' | '/blog' | '/marketplace'
-  id: '__root__' | '/' | '/assinatura' | '/blog' | '/marketplace'
+  to:
+    | '/'
+    | '/assinatura'
+    | '/blog'
+    | '/cadastro'
+    | '/login'
+    | '/marketplace'
+    | '/minha-conta'
+    | '/assinatura/sucesso'
+    | '/assinatura/checkout'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/assinatura'
+    | '/blog'
+    | '/cadastro'
+    | '/login'
+    | '/marketplace'
+    | '/_authenticated/minha-conta'
+    | '/assinatura/sucesso'
+    | '/_authenticated/assinatura/checkout'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AssinaturaRoute: typeof AssinaturaRoute
+  AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
+  AssinaturaRoute: typeof AssinaturaRouteWithChildren
   BlogRoute: typeof BlogRoute
+  CadastroRoute: typeof CadastroRoute
+  LoginRoute: typeof LoginRoute
   MarketplaceRoute: typeof MarketplaceRoute
 }
 
@@ -76,6 +160,20 @@ declare module '@tanstack/react-router' {
       path: '/marketplace'
       fullPath: '/marketplace'
       preLoaderRoute: typeof MarketplaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cadastro': {
+      id: '/cadastro'
+      path: '/cadastro'
+      fullPath: '/cadastro'
+      preLoaderRoute: typeof CadastroRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog': {
@@ -92,6 +190,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AssinaturaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -99,13 +204,63 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/assinatura/sucesso': {
+      id: '/assinatura/sucesso'
+      path: '/sucesso'
+      fullPath: '/assinatura/sucesso'
+      preLoaderRoute: typeof AssinaturaSucessoRouteImport
+      parentRoute: typeof AssinaturaRoute
+    }
+    '/_authenticated/minha-conta': {
+      id: '/_authenticated/minha-conta'
+      path: '/minha-conta'
+      fullPath: '/minha-conta'
+      preLoaderRoute: typeof AuthenticatedMinhaContaRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/assinatura/checkout': {
+      id: '/_authenticated/assinatura/checkout'
+      path: '/assinatura/checkout'
+      fullPath: '/assinatura/checkout'
+      preLoaderRoute: typeof AuthenticatedAssinaturaCheckoutRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
+interface AuthenticatedRouteChildren {
+  AuthenticatedMinhaContaRoute: typeof AuthenticatedMinhaContaRoute
+  AuthenticatedAssinaturaCheckoutRoute: typeof AuthenticatedAssinaturaCheckoutRoute
+}
+
+const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedMinhaContaRoute: AuthenticatedMinhaContaRoute,
+  AuthenticatedAssinaturaCheckoutRoute: AuthenticatedAssinaturaCheckoutRoute,
+}
+
+const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
+  AuthenticatedRouteChildren,
+)
+
+interface AssinaturaRouteChildren {
+  AssinaturaSucessoRoute: typeof AssinaturaSucessoRoute
+}
+
+const AssinaturaRouteChildren: AssinaturaRouteChildren = {
+  AssinaturaSucessoRoute: AssinaturaSucessoRoute,
+}
+
+const AssinaturaRouteWithChildren = AssinaturaRoute._addFileChildren(
+  AssinaturaRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AssinaturaRoute: AssinaturaRoute,
+  AuthenticatedRoute: AuthenticatedRouteWithChildren,
+  AssinaturaRoute: AssinaturaRouteWithChildren,
   BlogRoute: BlogRoute,
+  CadastroRoute: CadastroRoute,
+  LoginRoute: LoginRoute,
   MarketplaceRoute: MarketplaceRoute,
 }
 export const routeTree = rootRouteImport

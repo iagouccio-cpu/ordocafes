@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, X, User } from "lucide-react";
 import { OrdoLogo } from "./OrdoLogo";
+import { useAuth } from "@/contexts/AuthContext";
 
 const navItems = [
   { to: "/", label: "Início" },
@@ -12,6 +13,7 @@ const navItems = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const { user } = useAuth();
 
   return (
     <header className="sticky top-0 z-50 w-full bg-cream text-ink border-b border-ink/10">
@@ -37,12 +39,30 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <Link
-          to="/assinatura"
-          className="hidden rounded-full bg-ember px-5 py-2 text-sm font-semibold text-ember-foreground transition-transform hover:scale-105 md:inline-flex"
-        >
-          Assinar
-        </Link>
+        <div className="hidden items-center gap-3 md:flex">
+          {user ? (
+            <Link
+              to="/minha-conta"
+              className="inline-flex items-center gap-2 rounded-full border border-ink/20 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+            >
+              <User className="h-4 w-4" />
+              Minha conta
+            </Link>
+          ) : (
+            <Link
+              to="/login"
+              className="text-sm font-medium text-ink/75 hover:text-ember"
+            >
+              Entrar
+            </Link>
+          )}
+          <Link
+            to="/assinatura"
+            className="rounded-full bg-ember px-5 py-2 text-sm font-semibold text-ember-foreground transition-transform hover:scale-105"
+          >
+            Assinar
+          </Link>
+        </div>
 
         <button
           type="button"
@@ -69,6 +89,13 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            <Link
+              to={user ? "/minha-conta" : "/login"}
+              onClick={() => setOpen(false)}
+              className="py-3 text-base font-medium text-ink/80"
+            >
+              {user ? "Minha conta" : "Entrar"}
+            </Link>
           </nav>
         </div>
       )}
