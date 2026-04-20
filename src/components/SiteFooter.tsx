@@ -1,0 +1,55 @@
+import { Link } from "@tanstack/react-router";
+import { Instagram } from "lucide-react";
+
+export function SiteFooter() {
+  return (
+    <footer className="bg-ink text-cream/80">
+      <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-3 md:px-8">
+        <div>
+          <p className="font-display text-3xl font-black text-cream">ORDO</p>
+          <p className="mt-1 text-xs uppercase tracking-[0.25em] text-cream/50">
+            Cafés Especiais
+          </p>
+          <p className="mt-5 max-w-xs text-sm leading-relaxed">
+            Cafés especiais selecionados, torrados com inspeção minuciosa para
+            extrair o máximo de sabor e consistência.
+          </p>
+        </div>
+
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-cream/50">
+            Navegação
+          </p>
+          <ul className="mt-5 space-y-3 text-sm">
+            <li><Link to="/" className="hover:text-ember">Início</Link></li>
+            <li><Link to="/marketplace" className="hover:text-ember">Comprar</Link></li>
+            <li><Link to="/assinatura" className="hover:text-ember">Assinatura</Link></li>
+            <li><Link to="/blog" className="hover:text-ember">Blog</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-cream/50">
+            Contato
+          </p>
+          <a
+            href="https://instagram.com/ordocafes"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-5 inline-flex items-center gap-2 text-sm hover:text-ember"
+          >
+            <Instagram className="h-4 w-4" />
+            @ordocafes
+          </a>
+          <p className="mt-3 text-sm">iago.uccio@gmail.com</p>
+        </div>
+      </div>
+
+      <div className="border-t border-cream/10">
+        <p className="mx-auto max-w-7xl px-5 py-5 text-xs text-cream/50 md:px-8">
+          © {new Date().getFullYear()} Ordo Cafés Especiais. Todos os direitos reservados.
+        </p>
+      </div>
+    </footer>
+  );
+}
