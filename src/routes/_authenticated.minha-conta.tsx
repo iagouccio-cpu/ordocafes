@@ -131,6 +131,36 @@ function MinhaContaPage() {
     window.open(data.url, "_blank");
   };
 
+  const lookupCep = async (rawCep: string) => {
+    const cep = rawCep.replace(/\D/g, "");
+    if (cep.length !== 8) {
+      setCepError("CEP deve ter 8 dígitos");
+      return;
+    }
+    setCepError(null);
+    setCepLoading(true);
+    try {
+      const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+      const data = await res.json();
+      if (data.erro) {
+        setCepError("CEP não encontrado");
+        return;
+      }
+      setProfile((p) => ({
+        ...p,
+        zip_code: rawCep,
+        street: data.logradouro || p.street,
+        neighborhood: data.bairro || p.neighborhood,
+        city: data.localidade || p.city,
+        state: data.uf || p.state,
+      }));
+    } catch {
+      setCepError("Erro ao buscar CEP");
+    } finally {
+      setCepLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
