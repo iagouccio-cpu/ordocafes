@@ -269,7 +269,37 @@ function MinhaContaPage() {
           <Field label="Nome completo" value={profile.full_name ?? ""} onChange={(v) => setProfile({ ...profile, full_name: v })} required />
           <Field label="CPF" value={profile.cpf ?? ""} onChange={(v) => setProfile({ ...profile, cpf: v })} placeholder="000.000.000-00" />
           <Field label="Telefone (WhatsApp)" value={profile.phone ?? ""} onChange={(v) => setProfile({ ...profile, phone: v })} placeholder="(41) 99999-9999" />
-          <Field label="CEP" value={profile.zip_code ?? ""} onChange={(v) => setProfile({ ...profile, zip_code: v })} placeholder="80000-000" />
+          <div>
+            <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              CEP
+            </label>
+            <div className="mt-2 flex gap-2">
+              <input
+                type="text"
+                value={profile.zip_code ?? ""}
+                placeholder="80000-000"
+                onChange={(e) => {
+                  setCepError(null);
+                  setProfile({ ...profile, zip_code: e.target.value });
+                }}
+                onBlur={(e) => {
+                  const cep = e.target.value.replace(/\D/g, "");
+                  if (cep.length === 8) lookupCep(e.target.value);
+                }}
+                className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-ember"
+              />
+              <button
+                type="button"
+                onClick={() => lookupCep(profile.zip_code ?? "")}
+                disabled={cepLoading}
+                className="inline-flex items-center justify-center rounded-lg border border-border px-3 text-muted-foreground hover:bg-secondary disabled:opacity-60"
+                aria-label="Buscar CEP"
+              >
+                {cepLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+              </button>
+            </div>
+            {cepError && <p className="mt-1 text-xs text-destructive">{cepError}</p>}
+          </div>
           <Field label="Rua" value={profile.street ?? ""} onChange={(v) => setProfile({ ...profile, street: v })} className="md:col-span-2" />
           <Field label="Número" value={profile.number ?? ""} onChange={(v) => setProfile({ ...profile, number: v })} />
           <Field label="Complemento" value={profile.complement ?? ""} onChange={(v) => setProfile({ ...profile, complement: v })} />
