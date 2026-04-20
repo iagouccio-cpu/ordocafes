@@ -14,11 +14,11 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-ink text-cream">
+    <header className="sticky top-0 z-50 w-full bg-cream text-ink border-b border-ink/10">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 md:px-8">
         <Link to="/" className="flex items-center gap-3" aria-label="Ordo Cafés Especiais — Início">
-          <OrdoLogo variant="cream" className="h-9 w-auto md:h-10" />
-          <span className="hidden text-[10px] font-sans font-normal uppercase tracking-[0.3em] text-cream/60 sm:inline">
+          <OrdoLogo variant="ink" className="h-9 w-auto md:h-10" />
+          <span className="hidden text-[10px] font-sans font-normal uppercase tracking-[0.3em] text-ink/60 sm:inline">
             Cafés Especiais
           </span>
         </Link>
@@ -28,7 +28,7 @@ export function SiteHeader() {
             <Link
               key={item.to}
               to={item.to}
-              className="text-sm font-medium text-cream/80 transition-colors hover:text-ember"
+              className="text-sm font-medium text-ink/75 transition-colors hover:text-ember"
               activeProps={{ className: "text-ember" }}
               activeOptions={{ exact: item.to === "/" }}
             >
@@ -55,14 +55,14 @@ export function SiteHeader() {
       </div>
 
       {open && (
-        <div className="border-t border-cream/10 bg-ink md:hidden">
+        <div className="border-t border-ink/10 bg-cream md:hidden">
           <nav className="flex flex-col px-5 py-4">
             {navItems.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
                 onClick={() => setOpen(false)}
-                className="py-3 text-base font-medium text-cream/80"
+                className="py-3 text-base font-medium text-ink/80"
                 activeProps={{ className: "text-ember" }}
                 activeOptions={{ exact: item.to === "/" }}
               >
