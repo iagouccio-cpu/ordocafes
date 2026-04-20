@@ -143,7 +143,7 @@ function CheckoutPage() {
         <div className="flex min-h-[40vh] items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
-      ) : !complete ? (
+      ) : !showPayment ? (
         <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
             Passo 1 de 2 · Dados de entrega
