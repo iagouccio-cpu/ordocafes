@@ -5,16 +5,16 @@ import { MERCADO_LIVRE, whatsappLink } from "@/lib/site";
 export const Route = createFileRoute("/marketplace")({
   head: () => ({
     meta: [
-      { title: "Comprar cafés Ordo no Mercado Livre — Amber e Bloom" },
+      { title: "Comprar cafés Ordo — Amber, Bloom e Drip" },
       {
         name: "description",
         content:
-          "Compre os cafés especiais Ordo direto no Mercado Livre: Amber (caramelo, chocolate e castanha) e Bloom (frutas vermelhas).",
+          "Compre os cafés especiais Ordo: Amber (caramelo, chocolate e castanha), Bloom (frutas vermelhas) e Drip (sachês individuais do Amber).",
       },
       { property: "og:title", content: "Cafés Ordo no Marketplace" },
       {
         property: "og:description",
-        content: "Amber e Bloom com frete grátis no Mercado Livre.",
+        content: "Amber, Bloom e a nova caixa Drip — café especial Ordo.",
       },
     ],
   }),
