@@ -1,20 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ExternalLink, Truck, ShieldCheck } from "lucide-react";
-import { MERCADO_LIVRE } from "@/lib/site";
+import { MERCADO_LIVRE, whatsappLink } from "@/lib/site";
 
 export const Route = createFileRoute("/marketplace")({
   head: () => ({
     meta: [
-      { title: "Comprar cafés Ordo no Mercado Livre — Amber e Bloom" },
+      { title: "Comprar cafés Ordo — Amber, Bloom e Drip" },
       {
         name: "description",
         content:
-          "Compre os cafés especiais Ordo direto no Mercado Livre: Amber (caramelo, chocolate e castanha) e Bloom (frutas vermelhas).",
+          "Compre os cafés especiais Ordo: Amber (caramelo, chocolate e castanha), Bloom (frutas vermelhas) e Drip (sachês individuais do Amber).",
       },
       { property: "og:title", content: "Cafés Ordo no Marketplace" },
       {
         property: "og:description",
-        content: "Amber e Bloom com frete grátis no Mercado Livre.",
+        content: "Amber, Bloom e a nova caixa Drip — café especial Ordo.",
       },
     ],
   }),
@@ -43,6 +43,20 @@ const products = [
     badge: "Edição limitada",
     color: "from-[oklch(0.7_0.16_45)] to-[oklch(0.6_0.17_42)]",
     href: MERCADO_LIVRE.bloom,
+  },
+  {
+    name: "Drip",
+    notes: "Amber em sachês — 6 unidades",
+    description:
+      "O nosso Amber em formato drip coffee: praticidade sem abrir mão da experiência. Caixa kraft com carimbo Ordo Cafés Especiais e 6 sachês individuais para você levar onde quiser.",
+    price: "R$ 45,00",
+    oldPrice: null,
+    badge: "Novo",
+    color: "from-ember-deep to-ink",
+    href: whatsappLink(
+      "Olá! Quero comprar a caixa Ordo Drip (6 sachês — R$ 45,00).",
+    ),
+    cta: "Comprar pelo WhatsApp",
   },
 ];
 
@@ -117,7 +131,7 @@ function MarketplacePage() {
                   rel="noreferrer"
                   className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-ember px-6 py-3.5 text-sm font-semibold text-ember-foreground transition-transform hover:scale-[1.02]"
                 >
-                  Comprar no Mercado Livre
+                  {p.cta ?? "Comprar no Mercado Livre"}
                   <ExternalLink className="h-4 w-4" />
                 </a>
               </div>
