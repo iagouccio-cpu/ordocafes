@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useState, FormEvent } from "react";
+import { useEffect, useState, FormEvent } from "react";
 import { Mail, Lock, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
@@ -29,6 +29,29 @@ function LoginPage() {
 
   const redirectTo = search.redirect || "/minha-conta";
 
+  // Se já existe uma sessão (ex.: usuário voltou do callback do Google),
+  // redireciona automaticamente para a página solicitada.
+  useEffect(() => {
+    let cancelled = false;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!cancelled && data.session) {
+        navigate({ to: redirectTo });
+      }
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, sess) => {
+      if (sess) {
+        navigate({ to: redirectTo });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      sub.subscription.unsubscribe();
+    };
+  }, [navigate, redirectTo]);
+
   const handleEmailLogin = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -45,8 +68,12 @@ function LoginPage() {
   const handleGoogle = async () => {
     setError(null);
     setLoading(true);
+    // Volta para o /login preservando o redirect; o useEffect acima detecta
+    // a nova sessão e navega para a página de destino (ex.: /assinatura/checkout).
+    const callbackUrl = new URL("/login", window.location.origin);
+    callbackUrl.searchParams.set("redirect", redirectTo);
     const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}${redirectTo}`,
+      redirect_uri: callbackUrl.toString(),
     });
     if (result.redirected) return; // browser will redirect away
     setLoading(false);
