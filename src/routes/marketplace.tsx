@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ExternalLink, Truck, ShieldCheck } from "lucide-react";
-import { MERCADO_LIVRE } from "@/lib/site";
+import { MERCADO_LIVRE, whatsappLink } from "@/lib/site";
 
 export const Route = createFileRoute("/marketplace")({
   head: () => ({
@@ -43,6 +43,20 @@ const products = [
     badge: "Edição limitada",
     color: "from-[oklch(0.7_0.16_45)] to-[oklch(0.6_0.17_42)]",
     href: MERCADO_LIVRE.bloom,
+  },
+  {
+    name: "Drip",
+    notes: "Amber em sachês — 6 unidades",
+    description:
+      "O nosso Amber em formato drip coffee: praticidade sem abrir mão da experiência. Caixa kraft com carimbo Ordo Cafés Especiais e 6 sachês individuais para você levar onde quiser.",
+    price: "R$ 45,00",
+    oldPrice: null,
+    badge: "Novo",
+    color: "from-ember-deep to-ink",
+    href: whatsappLink(
+      "Olá! Quero comprar a caixa Ordo Drip (6 sachês — R$ 45,00).",
+    ),
+    cta: "Comprar pelo WhatsApp",
   },
 ];
 
