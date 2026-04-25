@@ -53,8 +53,11 @@ function SignupPage() {
   const handleGoogle = async () => {
     setError(null);
     setLoading(true);
+    // Volta para /login (que processa a sessão e redireciona para `redirectTo`).
+    const callbackUrl = new URL("/login", window.location.origin);
+    callbackUrl.searchParams.set("redirect", redirectTo);
     const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}${redirectTo}`,
+      redirect_uri: callbackUrl.toString(),
     });
     if (result.redirected) return;
     setLoading(false);
