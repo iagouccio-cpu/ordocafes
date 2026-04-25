@@ -131,7 +131,7 @@ function MarketplacePage() {
                   rel="noreferrer"
                   className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-ember px-6 py-3.5 text-sm font-semibold text-ember-foreground transition-transform hover:scale-[1.02]"
                 >
-                  Comprar no Mercado Livre
+                  {p.cta ?? "Comprar no Mercado Livre"}
                   <ExternalLink className="h-4 w-4" />
                 </a>
               </div>
