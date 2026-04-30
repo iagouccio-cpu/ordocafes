@@ -19,7 +19,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-50 w-full bg-cream text-ink border-b border-ink/10">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 md:h-24 md:px-8">
         <Link to="/" className="flex items-center gap-3" aria-label="Ordo Cafés Especiais — Início">
-          <OrdoLogo variant="ink" className="h-14 w-auto md:h-20" />
+          <OrdoLogo variant="ink" className="h-10 w-auto md:h-14" />
           <span className="hidden text-[11px] font-medium uppercase tracking-[0.3em] text-ink/60 md:inline">
             Cafés Especiais
           </span>
