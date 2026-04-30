@@ -7,7 +7,7 @@ export function SiteFooter() {
     <footer className="bg-cream text-ink/75 border-t border-ink/10">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-3 md:px-8">
         <div>
-          <OrdoLogo variant="ink" className="h-24 w-auto md:h-28" />
+          <OrdoLogo variant="ink" className="h-10 w-auto md:h-14" />
           <p className="mt-4 text-xs uppercase tracking-[0.3em] text-ink/55">
             Cafés Especiais
           </p>
