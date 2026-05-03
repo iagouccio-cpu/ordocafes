@@ -4,6 +4,8 @@ import coverImg from "@/assets/blog-cover.jpg";
 import pourImg from "@/assets/blog-pourover.jpg";
 import farmImg from "@/assets/blog-farm.jpg";
 import barrelImg from "@/assets/blog-barrel.jpg";
+import preparoImg from "@/assets/blog-preparo.jpg";
+import conservacaoImg from "@/assets/blog-conservacao.jpg";
 
 export const Route = createFileRoute("/blog")({
   head: () => ({
@@ -35,6 +37,24 @@ const featured = {
 };
 
 const posts = [
+  {
+    title: "Como preparar um bom café em casa",
+    excerpt:
+      "Água, moagem, proporção e tempo: os quatro pilares para extrair o melhor de um café especial — sem complicação.",
+    category: "Método",
+    date: "26 Abr 2026",
+    read: "6 min",
+    cover: preparoImg,
+  },
+  {
+    title: "Como conservar seu café depois de comprado",
+    excerpt:
+      "Pote hermético, longe de luz, calor e umidade. Entenda por que o grão é sempre melhor que o pó e quanto tempo seu café se mantém fresco.",
+    category: "Cuidados",
+    date: "19 Abr 2026",
+    read: "5 min",
+    cover: conservacaoImg,
+  },
   {
     title: "Pour over em casa: o método da Ordo",
     excerpt:
