@@ -45,6 +45,7 @@ const posts = [
     date: "26 Abr 2026",
     read: "6 min",
     cover: preparoImg,
+    to: "/blog/preparo" as const,
   },
   {
     title: "Como conservar seu café depois de comprado",
@@ -54,6 +55,7 @@ const posts = [
     date: "19 Abr 2026",
     read: "5 min",
     cover: conservacaoImg,
+    to: "/blog/conservacao" as const,
   },
   {
     title: "Pour over em casa: o método da Ordo",
@@ -145,33 +147,7 @@ function BlogPage() {
             </h3>
             <div className="mt-8 grid gap-8 md:grid-cols-3">
               {posts.map((p) => (
-                <article
-                  key={p.title}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all hover:-translate-y-1 hover:shadow-soft"
-                >
-                  <div className="aspect-[4/3] overflow-hidden">
-                    <img
-                      src={p.cover}
-                      alt={p.title}
-                      width={1200}
-                      height={800}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  </div>
-                  <div className="flex flex-1 flex-col p-6">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-ember">
-                      {p.category} · {p.date}
-                    </p>
-                    <h4 className="mt-3 font-display text-xl font-bold leading-snug text-foreground group-hover:text-ember">
-                      {p.title}
-                    </h4>
-                    <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">
-                      {p.excerpt}
-                    </p>
-                    <p className="mt-5 text-xs text-muted-foreground">{p.read} de leitura</p>
-                  </div>
-                </article>
+                <PostCard key={p.title} post={p} />
               ))}
             </div>
           </div>
@@ -198,4 +174,43 @@ function BlogPage() {
       </section>
     </>
   );
+}
+
+function PostCard({ post: p }: { post: (typeof posts)[number] }) {
+  const inner = (
+    <>
+                  <div className="aspect-[4/3] overflow-hidden">
+                    <img
+                      src={p.cover}
+                      alt={p.title}
+                      width={1200}
+                      height={800}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col p-6">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-ember">
+                      {p.category} · {p.date}
+                    </p>
+                    <h4 className="mt-3 font-display text-xl font-bold leading-snug text-foreground group-hover:text-ember">
+                      {p.title}
+                    </h4>
+                    <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">
+                      {p.excerpt}
+                    </p>
+                    <p className="mt-5 text-xs text-muted-foreground">{p.read} de leitura</p>
+                  </div>
+    </>
+  );
+  const className =
+    "group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all hover:-translate-y-1 hover:shadow-soft";
+  if ("to" in p && p.to) {
+    return (
+      <Link to={p.to} className={className}>
+        {inner}
+      </Link>
+    );
+  }
+  return <article className={className}>{inner}</article>;
 }
