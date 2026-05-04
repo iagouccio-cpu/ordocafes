@@ -17,6 +17,7 @@ import { Route as AssinaturaRouteImport } from './routes/assinatura'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BlogPreparoRouteImport } from './routes/blog.preparo'
+import { Route as BlogConservacaoRouteImport } from './routes/blog.conservacao'
 import { Route as AssinaturaSucessoRouteImport } from './routes/assinatura.sucesso'
 import { Route as AuthenticatedMinhaContaRouteImport } from './routes/_authenticated.minha-conta'
 import { Route as AuthenticatedAssinaturaCheckoutRouteImport } from './routes/_authenticated.assinatura.checkout'
@@ -60,6 +61,11 @@ const BlogPreparoRoute = BlogPreparoRouteImport.update({
   path: '/preparo',
   getParentRoute: () => BlogRoute,
 } as any)
+const BlogConservacaoRoute = BlogConservacaoRouteImport.update({
+  id: '/conservacao',
+  path: '/conservacao',
+  getParentRoute: () => BlogRoute,
+} as any)
 const AssinaturaSucessoRoute = AssinaturaSucessoRouteImport.update({
   id: '/sucesso',
   path: '/sucesso',
@@ -86,6 +92,7 @@ export interface FileRoutesByFullPath {
   '/marketplace': typeof MarketplaceRoute
   '/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
+  '/blog/conservacao': typeof BlogConservacaoRoute
   '/blog/preparo': typeof BlogPreparoRoute
   '/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
 }
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/marketplace': typeof MarketplaceRoute
   '/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
+  '/blog/conservacao': typeof BlogConservacaoRoute
   '/blog/preparo': typeof BlogPreparoRoute
   '/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
 }
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   '/marketplace': typeof MarketplaceRoute
   '/_authenticated/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
+  '/blog/conservacao': typeof BlogConservacaoRoute
   '/blog/preparo': typeof BlogPreparoRoute
   '/_authenticated/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
 }
@@ -126,6 +135,7 @@ export interface FileRouteTypes {
     | '/marketplace'
     | '/minha-conta'
     | '/assinatura/sucesso'
+    | '/blog/conservacao'
     | '/blog/preparo'
     | '/assinatura/checkout'
   fileRoutesByTo: FileRoutesByTo
@@ -138,6 +148,7 @@ export interface FileRouteTypes {
     | '/marketplace'
     | '/minha-conta'
     | '/assinatura/sucesso'
+    | '/blog/conservacao'
     | '/blog/preparo'
     | '/assinatura/checkout'
   id:
@@ -151,6 +162,7 @@ export interface FileRouteTypes {
     | '/marketplace'
     | '/_authenticated/minha-conta'
     | '/assinatura/sucesso'
+    | '/blog/conservacao'
     | '/blog/preparo'
     | '/_authenticated/assinatura/checkout'
   fileRoutesById: FileRoutesById
@@ -223,6 +235,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogPreparoRouteImport
       parentRoute: typeof BlogRoute
     }
+    '/blog/conservacao': {
+      id: '/blog/conservacao'
+      path: '/conservacao'
+      fullPath: '/blog/conservacao'
+      preLoaderRoute: typeof BlogConservacaoRouteImport
+      parentRoute: typeof BlogRoute
+    }
     '/assinatura/sucesso': {
       id: '/assinatura/sucesso'
       path: '/sucesso'
@@ -274,10 +293,12 @@ const AssinaturaRouteWithChildren = AssinaturaRoute._addFileChildren(
 )
 
 interface BlogRouteChildren {
+  BlogConservacaoRoute: typeof BlogConservacaoRoute
   BlogPreparoRoute: typeof BlogPreparoRoute
 }
 
 const BlogRouteChildren: BlogRouteChildren = {
+  BlogConservacaoRoute: BlogConservacaoRoute,
   BlogPreparoRoute: BlogPreparoRoute,
 }
 
