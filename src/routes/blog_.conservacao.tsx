@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import conservacaoImg from "@/assets/blog-conservacao.jpg";
 
-export const Route = createFileRoute("/blog/conservacao")({
+export const Route = createFileRoute("/blog_/conservacao")({
   head: () => ({
     meta: [
       { title: "Como conservar seu café em casa — Blog Ordo" },

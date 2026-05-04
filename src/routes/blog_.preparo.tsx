@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import preparoImg from "@/assets/blog-preparo.jpg";
 
-export const Route = createFileRoute("/blog/preparo")({
+export const Route = createFileRoute("/blog_/preparo")({
   head: () => ({
     meta: [
       { title: "Como preparar um bom café em casa — Blog Ordo" },
