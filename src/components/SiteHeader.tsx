@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { Menu, X, User } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Menu, X, User, Settings } from "lucide-react";
 import { OrdoLogo } from "./OrdoLogo";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
 const navItems = [
   { to: "/", label: "Início" },
@@ -14,6 +15,27 @@ const navItems = [
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const { user } = useAuth();
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      setIsAdmin(false);
+      return;
+    }
+    let cancelled = false;
+    supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .then(({ data }) => {
+        if (!cancelled) {
+          setIsAdmin((data ?? []).some((r) => r.role === "admin"));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   return (
     <header className="sticky top-0 z-50 w-full bg-cream text-ink border-b border-ink/10">
@@ -41,13 +63,24 @@ export function SiteHeader() {
 
         <div className="hidden items-center gap-3 md:flex">
           {user ? (
-            <Link
-              to="/minha-conta"
-              className="inline-flex items-center gap-2 rounded-full border border-ink/20 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
-            >
-              <User className="h-4 w-4" />
-              Minha conta
-            </Link>
+            <>
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  className="inline-flex items-center gap-2 rounded-full border border-ink/20 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+                >
+                  <Settings className="h-4 w-4" />
+                  Admin
+                </Link>
+              )}
+              <Link
+                to="/minha-conta"
+                className="inline-flex items-center gap-2 rounded-full border border-ink/20 px-4 py-2 text-sm font-medium text-ink hover:bg-ink/5"
+              >
+                <User className="h-4 w-4" />
+                Minha conta
+              </Link>
+            </>
           ) : (
             <Link
               to="/login"
