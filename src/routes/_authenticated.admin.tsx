@@ -1,0 +1,976 @@
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useEffect, useMemo, useState, FormEvent } from "react";
+import { Loader2, Plus, Download, Trash2, Search } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+
+export const Route = createFileRoute("/_authenticated/admin")({
+  head: () => ({
+    meta: [
+      { title: "Backoffice — Ordo" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  beforeLoad: async () => {
+    const { data: sess } = await supabase.auth.getSession();
+    const userId = sess.session?.user.id;
+    if (!userId) {
+      throw redirect({ to: "/login", search: { redirect: "/admin" } });
+    }
+    const { data: roles } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId);
+    const isAdmin = (roles ?? []).some((r) => r.role === "admin");
+    if (!isAdmin) {
+      throw redirect({ to: "/" });
+    }
+  },
+  component: AdminPage,
+});
+
+interface Customer {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+interface Sale {
+  id: string;
+  customer_id: string;
+  sale_date: string;
+  product: string;
+  quantity: number;
+  unit_price: number | null;
+  total: number;
+  channel: string | null;
+  payment_method: string | null;
+  notes: string | null;
+  created_at: string;
+  customers?: { name: string; email: string | null; phone: string | null } | null;
+}
+
+const brl = (v: number) =>
+  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+const fmtDate = (d: string) => {
+  const [y, m, day] = d.split("-");
+  return `${day}/${m}/${y}`;
+};
+
+function AdminPage() {
+  const [tab, setTab] = useState("vendas");
+  const [sales, setSales] = useState<Sale[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadAll = async () => {
+    setLoading(true);
+    setError(null);
+    const [salesRes, custRes] = await Promise.all([
+      supabase
+        .from("sales")
+        .select("*, customers(name,email,phone)")
+        .order("sale_date", { ascending: false })
+        .order("created_at", { ascending: false }),
+      supabase.from("customers").select("*").order("name", { ascending: true }),
+    ]);
+    if (salesRes.error) setError(salesRes.error.message);
+    if (custRes.error) setError(custRes.error.message);
+    setSales((salesRes.data as Sale[]) ?? []);
+    setCustomers((custRes.data as Customer[]) ?? []);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadAll();
+  }, []);
+
+  return (
+    <main className="min-h-screen bg-cream text-ink">
+      <div className="mx-auto max-w-7xl px-5 py-10 md:px-8 md:py-14">
+        <header className="mb-8 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.3em] text-ink/60">
+              Backoffice
+            </p>
+            <h1 className="mt-1 text-3xl font-semibold md:text-4xl">
+              Vendas & Clientes
+            </h1>
+            <p className="mt-2 text-sm text-ink/70">
+              Registre vendas, mantenha sua base de clientes e exporte para
+              campanhas de remarketing.
+            </p>
+          </div>
+        </header>
+
+        {error && (
+          <div className="mb-4 rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList>
+            <TabsTrigger value="vendas">Vendas</TabsTrigger>
+            <TabsTrigger value="clientes">Clientes</TabsTrigger>
+            <TabsTrigger value="remarketing">Remarketing</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="vendas" className="mt-6">
+            <SalesTab
+              sales={sales}
+              customers={customers}
+              loading={loading}
+              onChanged={loadAll}
+            />
+          </TabsContent>
+
+          <TabsContent value="clientes" className="mt-6">
+            <CustomersTab
+              customers={customers}
+              loading={loading}
+              onChanged={loadAll}
+            />
+          </TabsContent>
+
+          <TabsContent value="remarketing" className="mt-6">
+            <RemarketingTab customers={customers} sales={sales} />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </main>
+  );
+}
+
+/* ========== VENDAS ========== */
+
+function SalesTab({
+  sales,
+  customers,
+  loading,
+  onChanged,
+}: {
+  sales: Sale[];
+  customers: Customer[];
+  loading: boolean;
+  onChanged: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return sales;
+    return sales.filter(
+      (s) =>
+        s.product.toLowerCase().includes(q) ||
+        s.customers?.name.toLowerCase().includes(q) ||
+        s.customers?.email?.toLowerCase().includes(q) ||
+        s.customers?.phone?.toLowerCase().includes(q),
+    );
+  }, [sales, search]);
+
+  const total = filtered.reduce((acc, s) => acc + Number(s.total), 0);
+
+  const onDelete = async (id: string) => {
+    if (!confirm("Excluir esta venda?")) return;
+    const { error } = await supabase.from("sales").delete().eq("id", id);
+    if (error) alert(error.message);
+    else onChanged();
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="relative w-full md:max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/50" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar por produto ou cliente"
+            className="pl-9"
+          />
+        </div>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button className="gap-2">
+              <Plus className="h-4 w-4" /> Nova venda
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Registrar venda</DialogTitle>
+            </DialogHeader>
+            <SaleForm
+              customers={customers}
+              onDone={() => {
+                setOpen(false);
+                onChanged();
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <Card>
+        <CardHeader className="flex-row items-center justify-between">
+          <CardTitle className="text-base">
+            {filtered.length} venda{filtered.length === 1 ? "" : "s"} • Total{" "}
+            {brl(total)}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="flex items-center gap-2 text-sm text-ink/70">
+              <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
+            </div>
+          ) : filtered.length === 0 ? (
+            <p className="text-sm text-ink/70">Nenhuma venda registrada ainda.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Data</TableHead>
+                    <TableHead>Cliente</TableHead>
+                    <TableHead>Produto</TableHead>
+                    <TableHead className="text-right">Qtd</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead>Canal</TableHead>
+                    <TableHead>Pagamento</TableHead>
+                    <TableHead></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((s) => (
+                    <TableRow key={s.id}>
+                      <TableCell>{fmtDate(s.sale_date)}</TableCell>
+                      <TableCell>
+                        <div className="font-medium">
+                          {s.customers?.name ?? "—"}
+                        </div>
+                        <div className="text-xs text-ink/60">
+                          {s.customers?.phone ?? s.customers?.email ?? ""}
+                        </div>
+                      </TableCell>
+                      <TableCell>{s.product}</TableCell>
+                      <TableCell className="text-right">{s.quantity}</TableCell>
+                      <TableCell className="text-right">
+                        {brl(Number(s.total))}
+                      </TableCell>
+                      <TableCell>{s.channel ?? "—"}</TableCell>
+                      <TableCell>{s.payment_method ?? "—"}</TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => onDelete(s.id)}
+                          aria-label="Excluir"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function SaleForm({
+  customers,
+  onDone,
+}: {
+  customers: Customer[];
+  onDone: () => void;
+}) {
+  const today = new Date().toISOString().slice(0, 10);
+  const [saleDate, setSaleDate] = useState(today);
+  const [customerMode, setCustomerMode] = useState<"existing" | "new">(
+    customers.length > 0 ? "existing" : "new",
+  );
+  const [customerId, setCustomerId] = useState<string>(customers[0]?.id ?? "");
+  const [newName, setNewName] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newPhone, setNewPhone] = useState("");
+  const [product, setProduct] = useState("");
+  const [quantity, setQuantity] = useState("1");
+  const [unitPrice, setUnitPrice] = useState("");
+  const [total, setTotal] = useState("");
+  const [channel, setChannel] = useState("");
+  const [payment, setPayment] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  // auto-calc total when unit price and qty are set
+  useEffect(() => {
+    const q = parseFloat(quantity);
+    const u = parseFloat(unitPrice);
+    if (!Number.isNaN(q) && !Number.isNaN(u)) {
+      setTotal((q * u).toFixed(2));
+    }
+  }, [quantity, unitPrice]);
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    setSubmitting(true);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const uid = sess.session?.user.id ?? null;
+
+      let cid = customerId;
+      if (customerMode === "new") {
+        if (!newName.trim()) throw new Error("Informe o nome do cliente.");
+        const { data, error } = await supabase
+          .from("customers")
+          .insert({
+            name: newName.trim(),
+            email: newEmail.trim() || null,
+            phone: newPhone.trim() || null,
+            created_by: uid,
+          })
+          .select("id")
+          .single();
+        if (error) throw error;
+        cid = data.id;
+      }
+      if (!cid) throw new Error("Selecione ou cadastre um cliente.");
+      if (!product.trim()) throw new Error("Informe o produto.");
+      const totalNum = parseFloat(total);
+      if (Number.isNaN(totalNum)) throw new Error("Informe o valor total.");
+
+      const { error } = await supabase.from("sales").insert({
+        customer_id: cid,
+        sale_date: saleDate,
+        product: product.trim(),
+        quantity: parseFloat(quantity) || 1,
+        unit_price: unitPrice ? parseFloat(unitPrice) : null,
+        total: totalNum,
+        channel: channel.trim() || null,
+        payment_method: payment.trim() || null,
+        notes: notes.trim() || null,
+        created_by: uid,
+      });
+      if (error) throw error;
+      onDone();
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Erro ao salvar.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
+        <label className="text-sm">
+          <span className="mb-1 block text-ink/70">Data</span>
+          <Input
+            type="date"
+            value={saleDate}
+            onChange={(e) => setSaleDate(e.target.value)}
+            required
+          />
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-ink/70">Canal</span>
+          <Input
+            list="channels"
+            value={channel}
+            onChange={(e) => setChannel(e.target.value)}
+            placeholder="WhatsApp, Instagram, loja…"
+          />
+          <datalist id="channels">
+            <option value="WhatsApp" />
+            <option value="Instagram" />
+            <option value="Loja" />
+            <option value="Site" />
+            <option value="Indicação" />
+          </datalist>
+        </label>
+      </div>
+
+      <div className="rounded-md border border-ink/10 p-3">
+        <div className="mb-2 flex gap-3 text-sm">
+          <label className="flex items-center gap-1">
+            <input
+              type="radio"
+              checked={customerMode === "existing"}
+              onChange={() => setCustomerMode("existing")}
+              disabled={customers.length === 0}
+            />
+            Cliente existente
+          </label>
+          <label className="flex items-center gap-1">
+            <input
+              type="radio"
+              checked={customerMode === "new"}
+              onChange={() => setCustomerMode("new")}
+            />
+            Novo cliente
+          </label>
+        </div>
+        {customerMode === "existing" ? (
+          <select
+            value={customerId}
+            onChange={(e) => setCustomerId(e.target.value)}
+            className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+            required
+          >
+            <option value="">Selecione…</option>
+            {customers.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} {c.phone ? `— ${c.phone}` : ""}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+            <Input
+              placeholder="Nome *"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              required
+            />
+            <Input
+              placeholder="Email"
+              type="email"
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+            />
+            <Input
+              placeholder="Telefone"
+              value={newPhone}
+              onChange={(e) => setNewPhone(e.target.value)}
+            />
+          </div>
+        )}
+      </div>
+
+      <label className="block text-sm">
+        <span className="mb-1 block text-ink/70">Produto *</span>
+        <Input
+          value={product}
+          onChange={(e) => setProduct(e.target.value)}
+          placeholder="Ex: Café Catuaí 250g — torra média"
+          required
+        />
+      </label>
+
+      <div className="grid grid-cols-3 gap-3">
+        <label className="text-sm">
+          <span className="mb-1 block text-ink/70">Qtd</span>
+          <Input
+            type="number"
+            step="0.01"
+            min="0"
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+          />
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-ink/70">Preço unit.</span>
+          <Input
+            type="number"
+            step="0.01"
+            min="0"
+            value={unitPrice}
+            onChange={(e) => setUnitPrice(e.target.value)}
+          />
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-ink/70">Total *</span>
+          <Input
+            type="number"
+            step="0.01"
+            min="0"
+            value={total}
+            onChange={(e) => setTotal(e.target.value)}
+            required
+          />
+        </label>
+      </div>
+
+      <label className="block text-sm">
+        <span className="mb-1 block text-ink/70">Forma de pagamento</span>
+        <Input
+          list="payments"
+          value={payment}
+          onChange={(e) => setPayment(e.target.value)}
+          placeholder="Pix, Cartão, Dinheiro…"
+        />
+        <datalist id="payments">
+          <option value="Pix" />
+          <option value="Cartão de crédito" />
+          <option value="Cartão de débito" />
+          <option value="Dinheiro" />
+          <option value="Boleto" />
+        </datalist>
+      </label>
+
+      <label className="block text-sm">
+        <span className="mb-1 block text-ink/70">Observações</span>
+        <Textarea
+          rows={2}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+        />
+      </label>
+
+      {err && (
+        <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          {err}
+        </p>
+      )}
+
+      <div className="flex justify-end">
+        <Button type="submit" disabled={submitting}>
+          {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          Salvar venda
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/* ========== CLIENTES ========== */
+
+function CustomersTab({
+  customers,
+  loading,
+  onChanged,
+}: {
+  customers: Customer[];
+  loading: boolean;
+  onChanged: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.email?.toLowerCase().includes(q) ||
+        c.phone?.toLowerCase().includes(q),
+    );
+  }, [customers, search]);
+
+  const onDelete = async (id: string) => {
+    if (!confirm("Excluir este cliente? (vendas vinculadas impedem exclusão)"))
+      return;
+    const { error } = await supabase.from("customers").delete().eq("id", id);
+    if (error) alert(error.message);
+    else onChanged();
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="relative w-full md:max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/50" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar cliente"
+            className="pl-9"
+          />
+        </div>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button className="gap-2">
+              <Plus className="h-4 w-4" /> Novo cliente
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Cadastrar cliente</DialogTitle>
+            </DialogHeader>
+            <CustomerForm
+              onDone={() => {
+                setOpen(false);
+                onChanged();
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <Card>
+        <CardContent className="pt-6">
+          {loading ? (
+            <div className="flex items-center gap-2 text-sm text-ink/70">
+              <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
+            </div>
+          ) : filtered.length === 0 ? (
+            <p className="text-sm text-ink/70">Nenhum cliente cadastrado.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nome</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Telefone</TableHead>
+                    <TableHead>Notas</TableHead>
+                    <TableHead></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((c) => (
+                    <TableRow key={c.id}>
+                      <TableCell className="font-medium">{c.name}</TableCell>
+                      <TableCell>{c.email ?? "—"}</TableCell>
+                      <TableCell>{c.phone ?? "—"}</TableCell>
+                      <TableCell className="max-w-xs truncate">
+                        {c.notes ?? ""}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => onDelete(c.id)}
+                          aria-label="Excluir"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function CustomerForm({ onDone }: { onDone: () => void }) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    setSubmitting(true);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const uid = sess.session?.user.id ?? null;
+      const { error } = await supabase.from("customers").insert({
+        name: name.trim(),
+        email: email.trim() || null,
+        phone: phone.trim() || null,
+        notes: notes.trim() || null,
+        created_by: uid,
+      });
+      if (error) throw error;
+      onDone();
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Erro ao salvar.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-3">
+      <Input
+        placeholder="Nome *"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        required
+      />
+      <Input
+        placeholder="Email"
+        type="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+      />
+      <Input
+        placeholder="Telefone / WhatsApp"
+        value={phone}
+        onChange={(e) => setPhone(e.target.value)}
+      />
+      <Textarea
+        placeholder="Observações (origem, preferências…)"
+        rows={3}
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+      />
+      {err && (
+        <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          {err}
+        </p>
+      )}
+      <div className="flex justify-end">
+        <Button type="submit" disabled={submitting}>
+          {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          Salvar
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/* ========== REMARKETING ========== */
+
+interface CustomerStats extends Customer {
+  totalSpent: number;
+  orderCount: number;
+  lastPurchase: string | null;
+  daysSinceLast: number | null;
+  avgTicket: number;
+}
+
+function RemarketingTab({
+  customers,
+  sales,
+}: {
+  customers: Customer[];
+  sales: Sale[];
+}) {
+  const [minDays, setMinDays] = useState("");
+  const [minTotal, setMinTotal] = useState("");
+  const [productFilter, setProductFilter] = useState("");
+
+  const stats: CustomerStats[] = useMemo(() => {
+    const map = new Map<string, Sale[]>();
+    for (const s of sales) {
+      const arr = map.get(s.customer_id) ?? [];
+      arr.push(s);
+      map.set(s.customer_id, arr);
+    }
+    const now = new Date();
+    return customers.map((c) => {
+      const cs = map.get(c.id) ?? [];
+      const totalSpent = cs.reduce((a, s) => a + Number(s.total), 0);
+      const orderCount = cs.length;
+      const lastPurchase = cs.reduce<string | null>(
+        (a, s) => (a == null || s.sale_date > a ? s.sale_date : a),
+        null,
+      );
+      const daysSinceLast = lastPurchase
+        ? Math.floor(
+            (now.getTime() - new Date(lastPurchase).getTime()) /
+              (1000 * 60 * 60 * 24),
+          )
+        : null;
+      return {
+        ...c,
+        totalSpent,
+        orderCount,
+        lastPurchase,
+        daysSinceLast,
+        avgTicket: orderCount > 0 ? totalSpent / orderCount : 0,
+      };
+    });
+  }, [customers, sales]);
+
+  const filtered = useMemo(() => {
+    return stats
+      .filter((s) => {
+        if (minDays) {
+          const d = parseInt(minDays);
+          if (s.daysSinceLast == null || s.daysSinceLast < d) return false;
+        }
+        if (minTotal) {
+          const m = parseFloat(minTotal);
+          if (s.totalSpent < m) return false;
+        }
+        if (productFilter.trim()) {
+          const q = productFilter.trim().toLowerCase();
+          const cs = sales.filter((sa) => sa.customer_id === s.id);
+          if (!cs.some((sa) => sa.product.toLowerCase().includes(q)))
+            return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.totalSpent - a.totalSpent);
+  }, [stats, minDays, minTotal, productFilter, sales]);
+
+  const exportCsv = () => {
+    const header = [
+      "nome",
+      "email",
+      "telefone",
+      "total_gasto",
+      "num_compras",
+      "ticket_medio",
+      "ultima_compra",
+      "dias_desde_ultima",
+      "notas",
+    ];
+    const rows = filtered.map((c) => [
+      c.name,
+      c.email ?? "",
+      c.phone ?? "",
+      c.totalSpent.toFixed(2),
+      c.orderCount,
+      c.avgTicket.toFixed(2),
+      c.lastPurchase ?? "",
+      c.daysSinceLast ?? "",
+      (c.notes ?? "").replace(/\n/g, " "),
+    ]);
+    const csv = [header, ...rows]
+      .map((r) =>
+        r
+          .map((v) => {
+            const s = String(v ?? "");
+            return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+          })
+          .join(","),
+      )
+      .join("\n");
+    const blob = new Blob(["\ufeff" + csv], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `clientes-remarketing-${new Date()
+      .toISOString()
+      .slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Filtros</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+            <label className="text-sm">
+              <span className="mb-1 block text-ink/70">
+                Sem comprar há (dias)
+              </span>
+              <Input
+                type="number"
+                value={minDays}
+                onChange={(e) => setMinDays(e.target.value)}
+                placeholder="ex: 45"
+              />
+            </label>
+            <label className="text-sm">
+              <span className="mb-1 block text-ink/70">
+                Total gasto mínimo (R$)
+              </span>
+              <Input
+                type="number"
+                value={minTotal}
+                onChange={(e) => setMinTotal(e.target.value)}
+                placeholder="ex: 100"
+              />
+            </label>
+            <label className="text-sm md:col-span-2">
+              <span className="mb-1 block text-ink/70">Comprou produto</span>
+              <Input
+                value={productFilter}
+                onChange={(e) => setProductFilter(e.target.value)}
+                placeholder="ex: Catuaí"
+              />
+            </label>
+          </div>
+          <div className="mt-4 flex justify-end">
+            <Button onClick={exportCsv} className="gap-2" disabled={filtered.length === 0}>
+              <Download className="h-4 w-4" /> Exportar CSV ({filtered.length})
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="pt-6">
+          {filtered.length === 0 ? (
+            <p className="text-sm text-ink/70">Nenhum cliente nesse filtro.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Cliente</TableHead>
+                    <TableHead>Contato</TableHead>
+                    <TableHead className="text-right">Compras</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead className="text-right">Ticket médio</TableHead>
+                    <TableHead>Última</TableHead>
+                    <TableHead className="text-right">Dias</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((c) => (
+                    <TableRow key={c.id}>
+                      <TableCell className="font-medium">{c.name}</TableCell>
+                      <TableCell>
+                        <div className="text-xs">{c.email ?? ""}</div>
+                        <div className="text-xs text-ink/60">
+                          {c.phone ?? ""}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {c.orderCount}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {brl(c.totalSpent)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {brl(c.avgTicket)}
+                      </TableCell>
+                      <TableCell>
+                        {c.lastPurchase ? fmtDate(c.lastPurchase) : "—"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {c.daysSinceLast ?? "—"}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
