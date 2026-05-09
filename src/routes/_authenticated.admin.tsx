@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, FormEvent } from "react";
-import { Loader2, Plus, Download, Trash2, Search, Pencil } from "lucide-react";
+import { Loader2, Plus, Download, Trash2, Search, Pencil, MessageCircle, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -819,6 +819,13 @@ function RemarketingTab({
   const [minDays, setMinDays] = useState("");
   const [minTotal, setMinTotal] = useState("");
   const [productFilter, setProductFilter] = useState("");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [template, setTemplate] = useState(
+    "Oi {primeiro_nome}, tudo bem? Aqui é da Ordo Cafés ☕ Vi que faz um tempinho que você não pede seu café — separei novidades pra você. Posso te mandar?",
+  );
+  const [waOpen, setWaOpen] = useState(false);
+  const [waIndex, setWaIndex] = useState(0);
+  const [waSent, setWaSent] = useState<Set<string>>(new Set());
 
   const stats: CustomerStats[] = useMemo(() => {
     const map = new Map<string, Sale[]>();
@@ -874,6 +881,51 @@ function RemarketingTab({
       })
       .sort((a, b) => b.totalSpent - a.totalSpent);
   }, [stats, minDays, minTotal, productFilter, sales]);
+
+  const withPhone = useMemo(
+    () => filtered.filter((c) => !!c.phone && selected.has(c.id)),
+    [filtered, selected],
+  );
+
+  const toggleAll = () => {
+    const eligible = filtered.filter((c) => !!c.phone).map((c) => c.id);
+    const allSelected = eligible.every((id) => selected.has(id));
+    setSelected(allSelected ? new Set() : new Set(eligible));
+  };
+
+  const toggleOne = (id: string) => {
+    const next = new Set(selected);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSelected(next);
+  };
+
+  const normalizePhone = (raw: string) => {
+    const digits = raw.replace(/\D/g, "");
+    if (!digits) return "";
+    if (digits.startsWith("55")) return digits;
+    if (digits.length <= 11) return "55" + digits;
+    return digits;
+  };
+
+  const renderMessage = (c: CustomerStats) => {
+    const first = (c.name || "").trim().split(/\s+/)[0] ?? "";
+    return template
+      .replaceAll("{nome}", c.name)
+      .replaceAll("{primeiro_nome}", first);
+  };
+
+  const waLinkFor = (c: CustomerStats) => {
+    const phone = normalizePhone(c.phone ?? "");
+    return `https://wa.me/${phone}?text=${encodeURIComponent(renderMessage(c))}`;
+  };
+
+  const startWhatsApp = () => {
+    if (withPhone.length === 0) return;
+    setWaIndex(0);
+    setWaSent(new Set());
+    setWaOpen(true);
+  };
 
   const exportCsv = () => {
     const header = [
@@ -960,11 +1012,41 @@ function RemarketingTab({
               />
             </label>
           </div>
-          <div className="mt-4 flex justify-end">
-            <Button onClick={exportCsv} className="gap-2" disabled={filtered.length === 0}>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={exportCsv}
+              className="gap-2"
+              disabled={filtered.length === 0}
+            >
               <Download className="h-4 w-4" /> Exportar CSV ({filtered.length})
             </Button>
+            <Button
+              onClick={startWhatsApp}
+              className="gap-2"
+              disabled={withPhone.length === 0}
+            >
+              <MessageCircle className="h-4 w-4" /> Disparar WhatsApp ({withPhone.length})
+            </Button>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Mensagem do WhatsApp</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <Textarea
+            rows={4}
+            value={template}
+            onChange={(e) => setTemplate(e.target.value)}
+          />
+          <p className="text-xs text-ink/60">
+            Variáveis disponíveis: <code>{"{nome}"}</code>,{" "}
+            <code>{"{primeiro_nome}"}</code>. O envio abre uma janela do WhatsApp
+            por cliente (você confirma o envio em cada uma).
+          </p>
         </CardContent>
       </Card>
 
@@ -977,6 +1059,19 @@ function RemarketingTab({
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-10">
+                      <input
+                        type="checkbox"
+                        aria-label="Selecionar todos"
+                        checked={
+                          filtered.filter((c) => !!c.phone).length > 0 &&
+                          filtered
+                            .filter((c) => !!c.phone)
+                            .every((c) => selected.has(c.id))
+                        }
+                        onChange={toggleAll}
+                      />
+                    </TableHead>
                     <TableHead>Cliente</TableHead>
                     <TableHead>Contato</TableHead>
                     <TableHead className="text-right">Compras</TableHead>
@@ -989,6 +1084,15 @@ function RemarketingTab({
                 <TableBody>
                   {filtered.map((c) => (
                     <TableRow key={c.id}>
+                      <TableCell>
+                        <input
+                          type="checkbox"
+                          aria-label={`Selecionar ${c.name}`}
+                          disabled={!c.phone}
+                          checked={selected.has(c.id)}
+                          onChange={() => toggleOne(c.id)}
+                        />
+                      </TableCell>
                       <TableCell className="font-medium">{c.name}</TableCell>
                       <TableCell>
                         <div className="text-xs">{c.email ?? ""}</div>
@@ -1019,6 +1123,70 @@ function RemarketingTab({
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={waOpen} onOpenChange={setWaOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              Envio WhatsApp ({waIndex + 1} de {withPhone.length})
+            </DialogTitle>
+          </DialogHeader>
+          {withPhone.length > 0 && waIndex < withPhone.length ? (
+            (() => {
+              const c = withPhone[waIndex];
+              return (
+                <div className="space-y-3">
+                  <div className="rounded-md border border-ink/10 p-3 text-sm">
+                    <div className="font-medium">{c.name}</div>
+                    <div className="text-ink/60">{c.phone}</div>
+                  </div>
+                  <div className="rounded-md bg-ink/5 p-3 text-sm whitespace-pre-wrap">
+                    {renderMessage(c)}
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => setWaIndex((i) => Math.min(i + 1, withPhone.length))}
+                    >
+                      Pular
+                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        className="gap-2"
+                        onClick={() => {
+                          window.open(waLinkFor(c), "_blank", "noopener,noreferrer");
+                          const next = new Set(waSent);
+                          next.add(c.id);
+                          setWaSent(next);
+                        }}
+                      >
+                        <ExternalLink className="h-4 w-4" /> Abrir WhatsApp
+                      </Button>
+                      <Button
+                        onClick={() => setWaIndex((i) => i + 1)}
+                        disabled={!waSent.has(c.id)}
+                      >
+                        Próximo
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()
+          ) : (
+            <div className="space-y-3">
+              <p className="text-sm">
+                Pronto! {waSent.size} mensagem{waSent.size === 1 ? "" : "s"}{" "}
+                aberta{waSent.size === 1 ? "" : "s"} no WhatsApp.
+              </p>
+              <div className="flex justify-end">
+                <Button onClick={() => setWaOpen(false)}>Fechar</Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
