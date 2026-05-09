@@ -181,6 +181,7 @@ function SalesTab({
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [editing, setEditing] = useState<Customer | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -659,14 +660,24 @@ function CustomersTab({
                         {c.notes ?? ""}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => onDelete(c.id)}
-                          aria-label="Excluir"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => setEditing(c)}
+                            aria-label="Editar"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => onDelete(c.id)}
+                            aria-label="Excluir"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -676,15 +687,41 @@ function CustomersTab({
           )}
         </CardContent>
       </Card>
+
+      <Dialog
+        open={!!editing}
+        onOpenChange={(o) => !o && setEditing(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar cliente</DialogTitle>
+          </DialogHeader>
+          {editing && (
+            <CustomerForm
+              initial={editing}
+              onDone={() => {
+                setEditing(null);
+                onChanged();
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
-function CustomerForm({ onDone }: { onDone: () => void }) {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [notes, setNotes] = useState("");
+function CustomerForm({
+  onDone,
+  initial,
+}: {
+  onDone: () => void;
+  initial?: Customer;
+}) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [email, setEmail] = useState(initial?.email ?? "");
+  const [phone, setPhone] = useState(initial?.phone ?? "");
+  const [notes, setNotes] = useState(initial?.notes ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -693,16 +730,26 @@ function CustomerForm({ onDone }: { onDone: () => void }) {
     setErr(null);
     setSubmitting(true);
     try {
-      const { data: sess } = await supabase.auth.getSession();
-      const uid = sess.session?.user.id ?? null;
-      const { error } = await supabase.from("customers").insert({
+      const payload = {
         name: name.trim(),
         email: email.trim() || null,
         phone: phone.trim() || null,
         notes: notes.trim() || null,
-        created_by: uid,
-      });
-      if (error) throw error;
+      };
+      if (initial) {
+        const { error } = await supabase
+          .from("customers")
+          .update(payload)
+          .eq("id", initial.id);
+        if (error) throw error;
+      } else {
+        const { data: sess } = await supabase.auth.getSession();
+        const uid = sess.session?.user.id ?? null;
+        const { error } = await supabase
+          .from("customers")
+          .insert({ ...payload, created_by: uid });
+        if (error) throw error;
+      }
       onDone();
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : "Erro ao salvar.");
