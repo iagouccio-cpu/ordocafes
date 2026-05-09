@@ -578,6 +578,7 @@ function CustomersTab({
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [editing, setEditing] = useState<Customer | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
