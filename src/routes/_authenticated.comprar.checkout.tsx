@@ -1,12 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, FormEvent } from "react";
-import { Loader2, Search, MapPin, Truck } from "lucide-react";
-import { EmbeddedCheckoutProvider, EmbeddedCheckout } from "@stripe/react-stripe-js";
+import { Loader2, Search, MapPin, Copy, CheckCheck, QrCode } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart, brl } from "@/lib/cart";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchProfile } from "@/lib/profile";
-import { getStripe, getStripeEnvironment } from "@/lib/stripe";
+
+const PIX_KEY = "66671353000121";
+const PIX_KEY_FORMATTED = "66.671.353/0001-21";
 
 export const Route = createFileRoute("/_authenticated/comprar/checkout")({
   head: () => ({
@@ -17,14 +18,6 @@ export const Route = createFileRoute("/_authenticated/comprar/checkout")({
   }),
   component: ComprarCheckoutPage,
 });
-
-interface ShippingOption {
-  id: string;
-  service_name: string;
-  company_name: string;
-  price_cents: number;
-  delivery_days: number | null;
-}
 
 interface ProfileData {
   full_name: string;
@@ -44,10 +37,11 @@ function ComprarCheckoutPage() {
   const { items, totalCents, clearCart } = useCart();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState<"address" | "payment">("address");
+  const [step, setStep] = useState<"address" | "pix">("address");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const [profile, setProfile] = useState<ProfileData>({
     full_name: "", cpf: "", phone: "",
@@ -57,23 +51,16 @@ function ComprarCheckoutPage() {
 
   const [cepLoading, setCepLoading] = useState(false);
   const [cepError, setCepError] = useState<string | null>(null);
-
-  const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([]);
-  const [shippingLoading, setShippingLoading] = useState(false);
-  const [selectedShipping, setSelectedShipping] = useState<"retirada" | string>("retirada");
-
+  const [shipping, setShipping] = useState<"retirada" | "entrega">("retirada");
   const [orderId, setOrderId] = useState<string | null>(null);
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
-  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [orderTotal, setOrderTotal] = useState(0);
 
-  // Redirect if cart is empty
   useEffect(() => {
     if (!loading && items.length === 0 && step === "address") {
       navigate({ to: "/marketplace" });
     }
   }, [items, loading, step]);
 
-  // Load profile
   useEffect(() => {
     if (!user) return;
     let active = true;
@@ -120,22 +107,6 @@ function ComprarCheckoutPage() {
     }
   };
 
-  const calculateShipping = async (zipCode: string) => {
-    const cep = zipCode.replace(/\D/g, "");
-    if (cep.length !== 8 || items.length === 0) return;
-    setShippingLoading(true);
-    const shippingItems = items.map((it) => ({
-      weight_grams: it.weight_grams ?? 200,
-      quantity: it.quantity,
-    }));
-    const { data, error: fnErr } = await supabase.functions.invoke("calculate-shipping", {
-      body: { zip_code: cep, items: shippingItems },
-    });
-    setShippingLoading(false);
-    if (fnErr || !data?.options) return;
-    setShippingOptions(data.options as ShippingOption[]);
-  };
-
   const handleAddressSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -147,44 +118,30 @@ function ComprarCheckoutPage() {
       setError("Preencha todos os campos obrigatórios.");
       return;
     }
-    if (!selectedShipping) {
-      setError("Selecione uma opção de frete.");
-      return;
-    }
     setSaving(true);
 
-    // Save profile
     await supabase.from("profiles").upsert(
       { user_id: user!.id, ...profile },
       { onConflict: "user_id" },
     );
 
-    // Determine shipping cost
-    let shippingCostCents = 0;
-    let shippingServiceName: string | null = null;
-    if (selectedShipping === "retirada") {
-      shippingServiceName = "Retirada — Faria Lima Plaza";
-    } else {
-      const opt = shippingOptions.find((o) => o.id === selectedShipping);
-      if (opt) {
-        shippingCostCents = opt.price_cents;
-        shippingServiceName = `${opt.company_name} ${opt.service_name}`;
-      }
-    }
+    const shippingCostCents = shipping === "retirada" ? 0 : 2000;
+    const shippingServiceName = shipping === "retirada"
+      ? "Retirada — Faria Lima Plaza"
+      : "Entrega (a combinar)";
 
     const orderTotalCents = totalCents + shippingCostCents;
 
-    // Create order
     const { data: orderData, error: orderErr } = await supabase
       .from("orders")
       .insert({
         user_id: user!.id,
         status: "pending",
-        shipping_method: selectedShipping === "retirada" ? "retirada" : "melhor_envio",
+        shipping_method: shipping === "retirada" ? "retirada" : "melhor_envio",
         shipping_cost_cents: shippingCostCents,
         shipping_service_name: shippingServiceName,
         total_cents: orderTotalCents,
-        environment: getStripeEnvironment(),
+        environment: "live",
       })
       .select("id")
       .single();
@@ -197,7 +154,6 @@ function ComprarCheckoutPage() {
 
     const newOrderId = orderData.id;
 
-    // Create order items
     const orderItemsPayload = items.map((it) => ({
       order_id: newOrderId,
       product_variant_id: it.variantId,
@@ -213,33 +169,17 @@ function ComprarCheckoutPage() {
       return;
     }
 
-    // Create Stripe checkout session
-    const { data: checkoutData, error: checkoutErr } = await supabase.functions.invoke(
-      "create-order-checkout",
-      {
-        body: {
-          order_id: newOrderId,
-          returnUrl: `${window.location.origin}/minha-conta`,
-          environment: getStripeEnvironment(),
-        },
-      },
-    );
-
     setSaving(false);
-
-    if (checkoutErr || !checkoutData?.clientSecret) {
-      let msg = "Erro ao iniciar pagamento.";
-      const ctx = (checkoutErr as any)?.context;
-      if (ctx && typeof ctx.json === "function") {
-        try { const j = await ctx.json(); msg = j.error || msg; } catch {}
-      }
-      setError(msg);
-      return;
-    }
-
     setOrderId(newOrderId);
-    setClientSecret(checkoutData.clientSecret as string);
-    setStep("payment");
+    setOrderTotal(orderTotalCents);
+    clearCart();
+    setStep("pix");
+  };
+
+  const copyKey = () => {
+    navigator.clipboard.writeText(PIX_KEY);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 3000);
   };
 
   if (loading) {
@@ -250,9 +190,7 @@ function ComprarCheckoutPage() {
     );
   }
 
-  if (items.length === 0 && step === "address") {
-    return null; // redirect happens in effect
-  }
+  if (items.length === 0 && step === "address") return null;
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 md:py-20">
@@ -266,28 +204,30 @@ function ComprarCheckoutPage() {
       </div>
 
       {/* Order summary */}
-      <section className="mb-6 rounded-2xl border border-border bg-card p-5 shadow-soft">
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">Resumo</p>
-        <ul className="mt-3 space-y-2">
-          {items.map((it) => (
-            <li key={it.variantId} className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">
-                {it.productName} — {it.label} × {it.quantity}
-              </span>
-              <span className="font-semibold">{brl(it.price_cents * it.quantity)}</span>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-sm font-semibold">
-          <span>Subtotal</span>
-          <span>{brl(totalCents)}</span>
-        </div>
-      </section>
+      {step === "address" && (
+        <section className="mb-6 rounded-2xl border border-border bg-card p-5 shadow-soft">
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">Resumo</p>
+          <ul className="mt-3 space-y-2">
+            {items.map((it) => (
+              <li key={it.variantId} className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">
+                  {it.productName} — {it.label} × {it.quantity}
+                </span>
+                <span className="font-semibold">{brl(it.price_cents * it.quantity)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-sm font-semibold">
+            <span>Subtotal</span>
+            <span>{brl(totalCents)}</span>
+          </div>
+        </section>
+      )}
 
       {step === "address" ? (
         <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
-            Passo 1 de 2 · Endereço e frete
+            Passo 1 de 2 · Endereço e entrega
           </p>
           <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
             Para onde enviamos?
@@ -312,20 +252,14 @@ function ComprarCheckoutPage() {
                       setCepError(null);
                       const v = e.target.value;
                       setProfile({ ...profile, zip_code: v });
-                      if (v.replace(/\D/g, "").length === 8) {
-                        lookupCep(v).then(() => calculateShipping(v));
-                      }
+                      if (v.replace(/\D/g, "").length === 8) lookupCep(v);
                     }}
-                    onBlur={(e) => {
-                      lookupCep(e.target.value).then(() => calculateShipping(e.target.value));
-                    }}
+                    onBlur={(e) => lookupCep(e.target.value)}
                     className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-ember"
                   />
                   <button
                     type="button"
-                    onClick={() => {
-                      lookupCep(profile.zip_code).then(() => calculateShipping(profile.zip_code));
-                    }}
+                    onClick={() => lookupCep(profile.zip_code)}
                     disabled={cepLoading}
                     className="inline-flex items-center justify-center rounded-lg border border-border px-3 text-muted-foreground hover:bg-secondary disabled:opacity-60"
                     aria-label="Buscar CEP"
@@ -349,15 +283,8 @@ function ComprarCheckoutPage() {
                 Forma de entrega
               </p>
               <div className="space-y-2">
-                <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${selectedShipping === "retirada" ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}>
-                  <input
-                    type="radio"
-                    name="shipping"
-                    value="retirada"
-                    checked={selectedShipping === "retirada"}
-                    onChange={() => setSelectedShipping("retirada")}
-                    className="accent-ember"
-                  />
+                <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${shipping === "retirada" ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}>
+                  <input type="radio" name="shipping" value="retirada" checked={shipping === "retirada"} onChange={() => setShipping("retirada")} className="accent-ember" />
                   <MapPin className="h-4 w-4 text-ember shrink-0" />
                   <div className="flex-1">
                     <p className="text-sm font-semibold text-foreground">Retirada grátis</p>
@@ -366,45 +293,15 @@ function ComprarCheckoutPage() {
                   <span className="text-sm font-bold text-ember">R$ 0,00</span>
                 </label>
 
-                {shippingLoading && (
-                  <div className="flex items-center gap-2 rounded-xl border border-border p-4 text-sm text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> Calculando frete…
+                <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${shipping === "entrega" ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}>
+                  <input type="radio" name="shipping" value="entrega" checked={shipping === "entrega"} onChange={() => setShipping("entrega")} className="accent-ember" />
+                  <QrCode className="h-4 w-4 text-muted-foreground shrink-0" />
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-foreground">Entrega — Correios / Transportadora</p>
+                    <p className="text-xs text-muted-foreground">Valor calculado por nós e informado via WhatsApp</p>
                   </div>
-                )}
-
-                {!shippingLoading && shippingOptions.map((opt) => (
-                  <label
-                    key={opt.id}
-                    className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${selectedShipping === opt.id ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}
-                  >
-                    <input
-                      type="radio"
-                      name="shipping"
-                      value={opt.id}
-                      checked={selectedShipping === opt.id}
-                      onChange={() => setSelectedShipping(opt.id)}
-                      className="accent-ember"
-                    />
-                    <Truck className="h-4 w-4 text-muted-foreground shrink-0" />
-                    <div className="flex-1">
-                      <p className="text-sm font-semibold text-foreground">
-                        {opt.company_name} {opt.service_name}
-                      </p>
-                      {opt.delivery_days && (
-                        <p className="text-xs text-muted-foreground">
-                          Prazo: até {opt.delivery_days} dias úteis
-                        </p>
-                      )}
-                    </div>
-                    <span className="text-sm font-bold text-foreground">{brl(opt.price_cents)}</span>
-                  </label>
-                ))}
-
-                {!shippingLoading && shippingOptions.length === 0 && profile.zip_code.replace(/\D/g, "").length === 8 && (
-                  <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">
-                    Não encontramos opções de frete para este CEP. Use a retirada ou tente outro CEP.
-                  </p>
-                )}
+                  <span className="text-sm font-bold text-muted-foreground">a combinar</span>
+                </label>
               </div>
             </div>
 
@@ -412,35 +309,80 @@ function ComprarCheckoutPage() {
               <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>
             )}
 
-            <div className="flex items-center gap-4 pt-2">
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center gap-2 rounded-full bg-ember px-7 py-3.5 text-sm font-semibold text-ember-foreground hover:scale-[1.02] disabled:opacity-60"
-              >
-                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                Ir para pagamento
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex items-center gap-2 rounded-full bg-ember px-7 py-3.5 text-sm font-semibold text-ember-foreground hover:scale-[1.02] disabled:opacity-60"
+            >
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              Ir para pagamento
+            </button>
           </form>
         </section>
       ) : (
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-soft md:p-6">
-          <p className="mb-4 px-2 text-xs font-semibold uppercase tracking-[0.25em] text-ember">
+        <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
             Passo 2 de 2 · Pagamento via PIX
           </p>
-          {paymentError && (
-            <p className="mb-4 rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">{paymentError}</p>
-          )}
-          {clientSecret && (
-            <EmbeddedCheckoutProvider
-              stripe={getStripe()}
-              options={{ clientSecret }}
-            >
-              <EmbeddedCheckout />
-            </EmbeddedCheckoutProvider>
-          )}
-        </div>
+          <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
+            Quase lá — pague agora
+          </h2>
+
+          <div className="mt-6 rounded-2xl border border-ember/30 bg-ember/5 p-6 text-center">
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              Valor a pagar
+            </p>
+            <p className="mt-1 font-display text-4xl font-black text-ember">
+              {brl(orderTotal)}
+            </p>
+          </div>
+
+          <div className="mt-6 space-y-4">
+            <div className="rounded-xl border border-border bg-background p-4">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                Chave PIX (CNPJ)
+              </p>
+              <div className="mt-2 flex items-center gap-3">
+                <p className="flex-1 font-mono text-lg font-semibold text-foreground">
+                  {PIX_KEY_FORMATTED}
+                </p>
+                <button
+                  onClick={copyKey}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:border-ember hover:text-ember transition-colors"
+                >
+                  {copied ? (
+                    <><CheckCheck className="h-3.5 w-3.5 text-green-600" /> Copiado!</>
+                  ) : (
+                    <><Copy className="h-3.5 w-3.5" /> Copiar</>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {orderId && (
+              <div className="rounded-xl border border-border bg-background p-4">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  Pedido — inclua no campo "Descrição" do PIX
+                </p>
+                <p className="mt-1 font-mono text-sm text-foreground">{orderId.slice(0, 8).toUpperCase()}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-6 rounded-xl bg-secondary/60 p-4 text-sm text-muted-foreground space-y-1">
+            <p>1. Abra seu app de banco e escolha pagar via PIX.</p>
+            <p>2. Use a chave CNPJ acima ou escaneie o QR code da sua conta.</p>
+            <p>3. Informe o código do pedido no campo de descrição.</p>
+            <p>4. Após o pagamento confirmado, você receberá uma atualização por WhatsApp.</p>
+          </div>
+
+          <Link
+            to="/minha-conta"
+            className="mt-6 inline-flex items-center gap-2 rounded-full border border-ember px-7 py-3.5 text-sm font-semibold text-ember hover:bg-ember hover:text-ember-foreground transition-colors"
+          >
+            Ver meus pedidos
+          </Link>
+        </section>
       )}
     </div>
   );
