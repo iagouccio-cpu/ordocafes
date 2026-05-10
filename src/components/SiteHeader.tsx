@@ -94,6 +94,12 @@ export function SiteHeader() {
                 <User className="h-4 w-4" />
                 Minha conta
               </Link>
+              <Link
+                to="/meus-pedidos"
+                className="text-sm font-medium text-ink/75 hover:text-ember"
+              >
+                Meus pedidos
+              </Link>
             </>
           ) : (
             <Link
