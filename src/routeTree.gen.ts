@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ComprarRouteImport } from './routes/comprar'
 import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as AssinaturaRouteImport } from './routes/assinatura'
@@ -31,6 +32,11 @@ const MarketplaceRoute = MarketplaceRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComprarRoute = ComprarRouteImport.update({
+  id: '/comprar',
+  path: '/comprar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CadastroRoute = CadastroRouteImport.update({
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/assinatura': typeof AssinaturaRouteWithChildren
   '/blog': typeof BlogRoute
   '/cadastro': typeof CadastroRoute
+  '/comprar': typeof ComprarRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/assinatura': typeof AssinaturaRouteWithChildren
   '/blog': typeof BlogRoute
   '/cadastro': typeof CadastroRoute
+  '/comprar': typeof ComprarRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/assinatura': typeof AssinaturaRouteWithChildren
   '/blog': typeof BlogRoute
   '/cadastro': typeof CadastroRoute
+  '/comprar': typeof ComprarRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | '/assinatura'
     | '/blog'
     | '/cadastro'
+    | '/comprar'
     | '/login'
     | '/marketplace'
     | '/admin'
@@ -154,6 +164,7 @@ export interface FileRouteTypes {
     | '/assinatura'
     | '/blog'
     | '/cadastro'
+    | '/comprar'
     | '/login'
     | '/marketplace'
     | '/admin'
@@ -169,6 +180,7 @@ export interface FileRouteTypes {
     | '/assinatura'
     | '/blog'
     | '/cadastro'
+    | '/comprar'
     | '/login'
     | '/marketplace'
     | '/_authenticated/admin'
@@ -185,6 +197,7 @@ export interface RootRouteChildren {
   AssinaturaRoute: typeof AssinaturaRouteWithChildren
   BlogRoute: typeof BlogRoute
   CadastroRoute: typeof CadastroRoute
+  ComprarRoute: typeof ComprarRoute
   LoginRoute: typeof LoginRoute
   MarketplaceRoute: typeof MarketplaceRoute
   BlogConservacaoRoute: typeof BlogConservacaoRoute
@@ -205,6 +218,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/comprar': {
+      id: '/comprar'
+      path: '/comprar'
+      fullPath: '/comprar'
+      preLoaderRoute: typeof ComprarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cadastro': {
@@ -321,6 +341,7 @@ const rootRouteChildren: RootRouteChildren = {
   AssinaturaRoute: AssinaturaRouteWithChildren,
   BlogRoute: BlogRoute,
   CadastroRoute: CadastroRoute,
+  ComprarRoute: ComprarRoute,
   LoginRoute: LoginRoute,
   MarketplaceRoute: MarketplaceRoute,
   BlogConservacaoRoute: BlogConservacaoRoute,
@@ -329,3 +350,12 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}
