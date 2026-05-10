@@ -1,4 +1,4 @@
-﻿import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loader2, ShoppingCart, Check, Truck, MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
