@@ -48,6 +48,25 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 
+interface Product {
+  id: string;
+  name: string;
+  description: string | null;
+  image_url: string | null;
+  active: boolean;
+  created_at: string;
+}
+
+interface ProductVariant {
+  id: string;
+  product_id: string;
+  label: string;
+  weight_grams: number | null;
+  price_cents: number;
+  grind: string | null;
+  active: boolean;
+}
+
 interface Customer {
   id: string;
   name: string;
@@ -84,24 +103,30 @@ function AdminPage() {
   const [tab, setTab] = useState("vendas");
   const [sales, setSales] = useState<Sale[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [productVariants, setProductVariants] = useState<ProductVariant[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const loadAll = async () => {
     setLoading(true);
     setError(null);
-    const [salesRes, custRes] = await Promise.all([
+    const [salesRes, custRes, prodRes, varRes] = await Promise.all([
       supabase
         .from("sales")
         .select("*, customers(name,email,phone)")
         .order("sale_date", { ascending: false })
         .order("created_at", { ascending: false }),
       supabase.from("customers").select("*").order("name", { ascending: true }),
+      supabase.from("products").select("*").order("name"),
+      supabase.from("product_variants").select("*").order("price_cents"),
     ]);
     if (salesRes.error) setError(salesRes.error.message);
     if (custRes.error) setError(custRes.error.message);
     setSales((salesRes.data as Sale[]) ?? []);
     setCustomers((custRes.data as Customer[]) ?? []);
+    setProducts((prodRes.data as Product[]) ?? []);
+    setProductVariants((varRes.data as ProductVariant[]) ?? []);
     setLoading(false);
   };
 
@@ -138,6 +163,7 @@ function AdminPage() {
             <TabsTrigger value="vendas">Vendas</TabsTrigger>
             <TabsTrigger value="clientes">Clientes</TabsTrigger>
             <TabsTrigger value="remarketing">Remarketing</TabsTrigger>
+            <TabsTrigger value="produtos">Produtos</TabsTrigger>
           </TabsList>
 
           <TabsContent value="vendas" className="mt-6">
@@ -159,6 +185,15 @@ function AdminPage() {
 
           <TabsContent value="remarketing" className="mt-6">
             <RemarketingTab customers={customers} sales={sales} />
+          </TabsContent>
+
+          <TabsContent value="produtos" className="mt-6">
+            <ProductsTab
+              products={products}
+              variants={productVariants}
+              loading={loading}
+              onChanged={loadAll}
+            />
           </TabsContent>
         </Tabs>
       </div>
@@ -1190,3 +1225,318 @@ function RemarketingTab({
     </div>
   );
 }
+
+/* ========== PRODUTOS ========== */
+
+function ProductsTab({
+  products,
+  variants,
+  loading,
+  onChanged,
+}: {
+  products: Product[];
+  variants: ProductVariant[];
+  loading: boolean;
+  onChanged: () => void;
+}) {
+  const [openProduct, setOpenProduct] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [openVariant, setOpenVariant] = useState<string | null>(null);
+
+  const variantsByProduct = (productId: string) =>
+    variants.filter((v) => v.product_id === productId);
+
+  const onDeleteProduct = async (id: string) => {
+    if (!confirm("Excluir produto e todas as variantes?")) return;
+    const { error } = await supabase.from("products").delete().eq("id", id);
+    if (error) alert(error.message);
+    else onChanged();
+  };
+
+  const onDeleteVariant = async (id: string) => {
+    if (!confirm("Excluir variante?")) return;
+    const { error } = await supabase.from("product_variants").delete().eq("id", id);
+    if (error) alert(error.message);
+    else onChanged();
+  };
+
+  const toggleVariantActive = async (v: ProductVariant) => {
+    await supabase.from("product_variants").update({ active: !v.active }).eq("id", v.id);
+    onChanged();
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Dialog open={openProduct} onOpenChange={setOpenProduct}>
+          <DialogTrigger asChild>
+            <Button className="gap-2" onClick={() => setEditingProduct(null)}>
+              <Plus className="h-4 w-4" /> Novo produto
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>{editingProduct ? "Editar produto" : "Novo produto"}</DialogTitle>
+            </DialogHeader>
+            <ProductForm
+              initial={editingProduct ?? undefined}
+              onDone={() => { setOpenProduct(false); setEditingProduct(null); onChanged(); }}
+            />
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center gap-2 text-sm text-ink/70">
+          <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
+        </div>
+      ) : products.length === 0 ? (
+        <p className="text-sm text-ink/70">Nenhum produto cadastrado.</p>
+      ) : (
+        <div className="space-y-4">
+          {products.map((p) => (
+            <Card key={p.id}>
+              <CardHeader className="flex-row items-start justify-between gap-4 pb-2">
+                <div>
+                  <CardTitle className="text-base">{p.name}</CardTitle>
+                  {p.description && (
+                    <p className="mt-1 text-sm text-ink/60 line-clamp-2">{p.description}</p>
+                  )}
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <Dialog
+                    open={openVariant === p.id}
+                    onOpenChange={(o) => setOpenVariant(o ? p.id : null)}
+                  >
+                    <DialogTrigger asChild>
+                      <Button size="sm" variant="outline" className="gap-1 text-xs">
+                        <Plus className="h-3 w-3" /> Variante
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-md">
+                      <DialogHeader>
+                        <DialogTitle>Nova variante — {p.name}</DialogTitle>
+                      </DialogHeader>
+                      <VariantForm
+                        productId={p.id}
+                        onDone={() => { setOpenVariant(null); onChanged(); }}
+                      />
+                    </DialogContent>
+                  </Dialog>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => { setEditingProduct(p); setOpenProduct(true); }}
+                    aria-label="Editar"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => onDeleteProduct(p.id)}
+                    aria-label="Excluir"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {variantsByProduct(p.id).length === 0 ? (
+                  <p className="text-sm text-ink/50">Nenhuma variante.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Variante</TableHead>
+                          <TableHead className="text-right">Peso</TableHead>
+                          <TableHead className="text-right">Preço</TableHead>
+                          <TableHead>Ativo</TableHead>
+                          <TableHead></TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {variantsByProduct(p.id).map((v) => (
+                          <TableRow key={v.id}>
+                            <TableCell>{v.label}</TableCell>
+                            <TableCell className="text-right">
+                              {v.weight_grams ? `${v.weight_grams}g` : "—"}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {brlCents(v.price_cents)}
+                            </TableCell>
+                            <TableCell>
+                              <button
+                                type="button"
+                                onClick={() => toggleVariantActive(v)}
+                                className={`rounded-full px-2 py-0.5 text-xs font-semibold ${v.active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-600"}`}
+                              >
+                                {v.active ? "Ativo" : "Inativo"}
+                              </button>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => onDeleteVariant(v.id)}
+                                aria-label="Excluir variante"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ProductForm({
+  onDone,
+  initial,
+}: {
+  onDone: () => void;
+  initial?: Product;
+}) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
+  const [imageUrl, setImageUrl] = useState(initial?.image_url ?? "");
+  const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    setSubmitting(true);
+    try {
+      const payload = {
+        name: name.trim(),
+        description: description.trim() || null,
+        image_url: imageUrl.trim() || null,
+      };
+      if (initial) {
+        const { error } = await supabase.from("products").update(payload).eq("id", initial.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("products").insert(payload);
+        if (error) throw error;
+      }
+      onDone();
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Erro ao salvar.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-3">
+      <label className="block text-sm">
+        <span className="mb-1 block text-ink/70">Nome *</span>
+        <Input value={name} onChange={(e) => setName(e.target.value)} required placeholder="Ex: Amber" />
+      </label>
+      <label className="block text-sm">
+        <span className="mb-1 block text-ink/70">Descrição</span>
+        <Textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descrição do produto" />
+      </label>
+      <label className="block text-sm">
+        <span className="mb-1 block text-ink/70">URL da imagem</span>
+        <Input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://..." />
+      </label>
+      {err && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
+      <div className="flex justify-end">
+        <Button type="submit" disabled={submitting}>
+          {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Salvar
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function VariantForm({
+  productId,
+  onDone,
+}: {
+  productId: string;
+  onDone: () => void;
+}) {
+  const [label, setLabel] = useState("");
+  const [weightGrams, setWeightGrams] = useState("");
+  const [priceBrl, setPriceBrl] = useState("");
+  const [grind, setGrind] = useState<"moido" | "graos" | "">("");
+  const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    if (!label.trim()) { setErr("Informe o nome da variante."); return; }
+    const price = Math.round(parseFloat(priceBrl) * 100);
+    if (isNaN(price) || price <= 0) { setErr("Informe um preço válido."); return; }
+    setSubmitting(true);
+    try {
+      const { error } = await supabase.from("product_variants").insert({
+        product_id: productId,
+        label: label.trim(),
+        weight_grams: weightGrams ? parseInt(weightGrams) : null,
+        price_cents: price,
+        grind: grind || null,
+      });
+      if (error) throw error;
+      onDone();
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Erro ao salvar.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-3">
+      <label className="block text-sm">
+        <span className="mb-1 block text-ink/70">Nome da variante *</span>
+        <Input value={label} onChange={(e) => setLabel(e.target.value)} required placeholder="Ex: 200g — Moído" />
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="text-sm">
+          <span className="mb-1 block text-ink/70">Peso (g)</span>
+          <Input type="number" min="0" value={weightGrams} onChange={(e) => setWeightGrams(e.target.value)} placeholder="200" />
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-ink/70">Preço (R$) *</span>
+          <Input type="number" step="0.01" min="0" value={priceBrl} onChange={(e) => setPriceBrl(e.target.value)} placeholder="55.00" required />
+        </label>
+      </div>
+      <label className="block text-sm">
+        <span className="mb-1 block text-ink/70">Moagem</span>
+        <select
+          value={grind}
+          onChange={(e) => setGrind(e.target.value as "moido" | "graos" | "")}
+          className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+        >
+          <option value="">Não se aplica</option>
+          <option value="moido">Moído</option>
+          <option value="graos">Grãos</option>
+        </select>
+      </label>
+      {err && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
+      <div className="flex justify-end">
+        <Button type="submit" disabled={submitting}>
+          {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Salvar variante
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+const brlCents = (cents: number) =>
+  (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

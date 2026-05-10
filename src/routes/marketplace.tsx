@@ -1,6 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { ExternalLink, Truck, ShieldCheck } from "lucide-react";
-import { MERCADO_LIVRE, whatsappLink } from "@/lib/site";
+﻿import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Loader2, ShoppingCart, Check, Truck, MapPin } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useCart, brl, CartProduct, CartVariant } from "@/lib/cart";
 
 export const Route = createFileRoute("/marketplace")({
   head: () => ({
@@ -9,136 +11,293 @@ export const Route = createFileRoute("/marketplace")({
       {
         name: "description",
         content:
-          "Compre os cafés especiais Ordo: Amber (caramelo, chocolate e castanha), Bloom (frutas vermelhas) e Drip (sachês individuais do Amber).",
-      },
-      { property: "og:title", content: "Cafés Ordo no Marketplace" },
-      {
-        property: "og:description",
-        content: "Amber, Bloom e a nova caixa Drip — café especial Ordo.",
+          "Compre os cafés especiais Ordo: Amber, Bloom e Drip. Entrega para todo o Brasil ou retirada no Faria Lima Plaza.",
       },
     ],
   }),
   component: MarketplacePage,
 });
 
-const products = [
-  {
-    name: "Amber",
-    notes: "Caramelo, chocolate e castanha",
-    description:
-      "“O Amber revela notas de caramelo, chocolate e castanha, com equilíbrio e conforto.” Cultivado acima de 1000m na Serra do Caparaó (ES), Alta Mogiana (SP) e Cerrado Mineiro (MG).",
-    price: "R$ 55,00",
-    oldPrice: "R$ 59,00",
-    badge: "7% OFF",
+interface Variant {
+  id: string;
+  label: string;
+  price_cents: number;
+  weight_grams: number | null;
+  grind: string | null;
+}
+
+interface Product {
+  id: string;
+  name: string;
+  description: string | null;
+  image_url: string | null;
+}
+
+const PRODUCT_STYLES: Record<string, { color: string; badge: string; notes: string }> = {
+  Amber: {
     color: "from-ember to-ember-deep",
-    href: MERCADO_LIVRE.amber,
+    badge: "Mais vendido",
+    notes: "Caramelo, chocolate e castanha",
   },
-  {
-    name: "Bloom",
-    notes: "Frutas vermelhas e cítrico",
-    description:
-      "Um café delicado e vibrante, com acidez brilhante e doçura natural. Notas de frutas vermelhas e final cítrico que refrescam a xícara.",
-    price: "R$ 89,00",
-    oldPrice: null,
-    badge: "Edição limitada",
+  Bloom: {
     color: "from-[oklch(0.7_0.16_45)] to-[oklch(0.6_0.17_42)]",
-    href: MERCADO_LIVRE.bloom,
+    badge: "Edição limitada",
+    notes: "Frutas vermelhas e cítrico",
   },
-  {
-    name: "Drip",
-    notes: "Amber em sachês — 6 unidades",
-    description:
-      "O nosso Amber em formato drip coffee: praticidade sem abrir mão da experiência. Caixa kraft com carimbo Ordo Cafés Especiais e 6 sachês individuais para você levar onde quiser.",
-    price: "R$ 45,00",
-    oldPrice: null,
-    badge: "Novo",
+  Drip: {
     color: "from-ember-deep to-ink",
-    href: whatsappLink(
-      "Olá! Quero comprar a caixa Ordo Drip (6 sachês — R$ 45,00).",
-    ),
-    cta: "Comprar pelo WhatsApp",
+    badge: "Novo",
+    notes: "Amber em sachês — 6 unidades",
   },
-];
+};
 
 function MarketplacePage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [variants, setVariants] = useState<Record<string, Variant[]>>({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      supabase.from("products").select("id, name, description, image_url").eq("active", true).order("name"),
+      supabase.from("product_variants").select("id, product_id, label, price_cents, weight_grams, grind").eq("active", true).order("price_cents"),
+    ]).then(([prodRes, varRes]) => {
+      if (!active) return;
+      const prods = (prodRes.data ?? []) as (Product & { id: string })[];
+      const vars = varRes.data ?? [];
+      const grouped: Record<string, Variant[]> = {};
+      for (const v of vars as any[]) {
+        if (!grouped[v.product_id]) grouped[v.product_id] = [];
+        grouped[v.product_id].push(v);
+      }
+      setProducts(prods);
+      setVariants(grouped);
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
+
   return (
     <>
-      {/* HERO */}
       <section className="bg-ink py-20 text-cream">
         <div className="mx-auto max-w-7xl px-5 md:px-8">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember">
-            Marketplace
+            Loja
           </p>
           <h1 className="mt-4 font-display text-5xl font-black md:text-6xl">
-            Compra avulsa pelo
-            <span className="block text-ember">Mercado Livre.</span>
+            Café especial
+            <span className="block text-ember">direto da Ordo.</span>
           </h1>
           <p className="mt-6 max-w-2xl text-base leading-relaxed text-cream/80">
-            Selecione seu café Ordo e finalize a compra com a segurança e o frete
-            grátis do Mercado Livre.
+            Escolha seu café, selecione a variação e finalize a compra com segurança via PIX.
           </p>
-
           <div className="mt-10 flex flex-wrap gap-6 text-sm text-cream/70">
             <span className="inline-flex items-center gap-2">
-              <Truck className="h-4 w-4 text-ember" /> Frete grátis para todo o Brasil
+              <Truck className="h-4 w-4 text-ember" /> Frete calculado no checkout
             </span>
             <span className="inline-flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-ember" /> Compra protegida pelo Mercado Livre
+              <MapPin className="h-4 w-4 text-ember" /> Retirada grátis no Faria Lima Plaza
             </span>
           </div>
         </div>
       </section>
 
-      {/* PRODUTOS */}
       <section className="bg-background py-20">
-        <div className="mx-auto grid max-w-6xl gap-8 px-5 md:grid-cols-2 md:px-8">
-          {products.map((p) => (
-            <article
-              key={p.name}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition-all hover:-translate-y-1 hover:shadow-ember"
-            >
-              <div className={`relative aspect-[4/5] bg-gradient-to-br ${p.color} p-8`}>
-                <span className="absolute left-5 top-5 rounded-full bg-ink px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-cream">
-                  {p.badge}
-                </span>
-                <div className="absolute inset-x-8 bottom-8">
-                  <p className="font-display text-7xl font-black leading-none text-cream drop-shadow-lg md:text-8xl">
-                    {p.name}
-                  </p>
-                  <p className="mt-2 text-sm font-medium text-cream/85">{p.notes}</p>
-                </div>
-              </div>
-
-              <div className="flex flex-1 flex-col p-7">
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {p.description}
-                </p>
-
-                <div className="mt-6 flex items-baseline gap-3">
-                  <span className="font-display text-3xl font-bold text-foreground">
-                    {p.price}
-                  </span>
-                  {p.oldPrice && (
-                    <span className="text-sm text-muted-foreground line-through">
-                      {p.oldPrice}
-                    </span>
-                  )}
-                </div>
-
-                <a
-                  href={p.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-ember px-6 py-3.5 text-sm font-semibold text-ember-foreground transition-transform hover:scale-[1.02]"
-                >
-                  {p.cta ?? "Comprar no Mercado Livre"}
-                  <ExternalLink className="h-4 w-4" />
-                </a>
-              </div>
-            </article>
-          ))}
+        <div className="mx-auto max-w-6xl px-5 md:px-8">
+          {loading ? (
+            <div className="flex items-center justify-center py-20">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : (
+            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+              {products.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  variants={variants[product.id] ?? []}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </>
+  );
+}
+
+function ProductCard({ product, variants }: { product: Product; variants: Variant[] }) {
+  const style = PRODUCT_STYLES[product.name] ?? {
+    color: "from-ember to-ember-deep",
+    badge: "",
+    notes: "",
+  };
+  const { addItem, items } = useCart();
+
+  // For each weight group, show a selector
+  // Group by weight first, then grind within weight
+  const hasSizes = variants.some((v) => v.grind !== null);
+  const [selectedVariantId, setSelectedVariantId] = useState<string>(variants[0]?.id ?? "");
+  const [justAdded, setJustAdded] = useState(false);
+
+  const selectedVariant = variants.find((v) => v.id === selectedVariantId) ?? variants[0];
+  const inCart = items.some((it) => it.variantId === selectedVariantId);
+
+  const handleAdd = () => {
+    if (!selectedVariant) return;
+    const cartProduct: CartProduct = {
+      id: product.id,
+      name: product.name,
+      color: style.color,
+    };
+    const cartVariant: CartVariant = {
+      id: selectedVariant.id,
+      label: `${product.name} — ${selectedVariant.label}`,
+      price_cents: selectedVariant.price_cents,
+      weight_grams: selectedVariant.weight_grams,
+    };
+    addItem(cartProduct, cartVariant);
+    setJustAdded(true);
+    setTimeout(() => setJustAdded(false), 1500);
+  };
+
+  // Unique weights (for size buttons)
+  const weights = [...new Set(variants.map((v) => {
+    const match = v.label.match(/^\d+g/);
+    return match ? match[0] : v.label;
+  }))];
+
+  // Group by display weight label
+  const byWeight = (weightLabel: string) =>
+    variants.filter((v) => v.label.startsWith(weightLabel));
+
+  const selectedWeight = selectedVariant
+    ? (selectedVariant.label.match(/^\d+g/)?.[0] ?? selectedVariant.label)
+    : weights[0];
+
+  const selectWeight = (w: string) => {
+    const group = byWeight(w);
+    // Prefer same grind if possible
+    const sameGrind = group.find(
+      (v) => v.grind === selectedVariant?.grind
+    );
+    setSelectedVariantId((sameGrind ?? group[0])?.id ?? "");
+  };
+
+  const selectGrind = (grind: string) => {
+    const match = variants.find(
+      (v) => v.label.startsWith(selectedWeight) && v.grind === grind
+    );
+    if (match) setSelectedVariantId(match.id);
+  };
+
+  const grindsForWeight = byWeight(selectedWeight)
+    .map((v) => v.grind)
+    .filter(Boolean) as string[];
+
+  return (
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
+      <div className={`relative aspect-[4/3] bg-gradient-to-br ${style.color} p-6`}>
+        {style.badge && (
+          <span className="absolute left-4 top-4 rounded-full bg-ink px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-cream">
+            {style.badge}
+          </span>
+        )}
+        <div className="absolute inset-x-6 bottom-6">
+          <p className="font-display text-6xl font-black leading-none text-cream drop-shadow-lg">
+            {product.name}
+          </p>
+          <p className="mt-1.5 text-sm font-medium text-cream/85">{style.notes}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-1 flex-col p-6 gap-4">
+        {product.description && (
+          <p className="text-sm leading-relaxed text-muted-foreground line-clamp-3">
+            {product.description}
+          </p>
+        )}
+
+        {/* Size selector */}
+        {weights.length > 1 && (
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              Tamanho
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {weights.map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  onClick={() => selectWeight(w)}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    selectedWeight === w
+                      ? "border-ember bg-ember/10 text-ember"
+                      : "border-border text-muted-foreground hover:border-ember/50"
+                  }`}
+                >
+                  {w}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Grind selector */}
+        {hasSizes && grindsForWeight.length > 0 && (
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              Moagem
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {grindsForWeight.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => selectGrind(g)}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    selectedVariant?.grind === g
+                      ? "border-ember bg-ember/10 text-ember"
+                      : "border-border text-muted-foreground hover:border-ember/50"
+                  }`}
+                >
+                  {g === "moido" ? "Moído" : "Grãos"}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Price + Add */}
+        <div className="mt-auto flex items-center justify-between gap-4 pt-2">
+          <span className="font-display text-2xl font-bold text-foreground">
+            {selectedVariant ? brl(selectedVariant.price_cents) : "—"}
+          </span>
+          <button
+            type="button"
+            onClick={handleAdd}
+            disabled={!selectedVariant}
+            className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-all ${
+              justAdded
+                ? "bg-green-600 text-white"
+                : "bg-ember text-ember-foreground hover:scale-[1.02]"
+            } disabled:opacity-50`}
+          >
+            {justAdded ? (
+              <>
+                <Check className="h-4 w-4" /> Adicionado
+              </>
+            ) : inCart ? (
+              <>
+                <ShoppingCart className="h-4 w-4" /> Adicionar mais
+              </>
+            ) : (
+              <>
+                <ShoppingCart className="h-4 w-4" /> Adicionar
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </article>
   );
 }

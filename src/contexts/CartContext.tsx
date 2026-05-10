@@ -1,115 +1,57 @@
-import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from "react";
-
-export interface CartItem {
-  variantId: string;
-  productSlug: string;
-  productName: string;
-  variantLabel: string;
-  unitPriceCents: number;
-  quantity: number;
-  imageUrl?: string | null;
-}
-
-interface CartContextValue {
-  items: CartItem[];
-  addItem: (item: CartItem) => void;
-  removeItem: (variantId: string) => void;
-  setQuantity: (variantId: string, qty: number) => void;
-  clear: () => void;
-  totalCents: number;
-  itemCount: number;
-  isOpen: boolean;
-  open: () => void;
-  close: () => void;
-}
-
-const CartContext = createContext<CartContextValue | null>(null);
-const STORAGE_KEY = "ordo_cart_v1";
+import { useState, ReactNode } from "react";
+import { CartContext, CartItem, CartProduct, CartVariant, cartTotalCents } from "@/lib/cart";
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
-  const [isOpen, setOpen] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
 
-  useEffect(() => {
-    try {
-      const raw = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
-      if (raw) setItems(JSON.parse(raw));
-    } catch {
-      // ignore
-    }
-    setHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch {
-      // ignore
-    }
-  }, [items, hydrated]);
-
-  const addItem = (item: CartItem) => {
+  const addItem = (product: CartProduct, variant: CartVariant) => {
     setItems((prev) => {
-      const idx = prev.findIndex((i) => i.variantId === item.variantId);
-      if (idx >= 0) {
-        const copy = [...prev];
-        copy[idx] = { ...copy[idx], quantity: copy[idx].quantity + item.quantity };
-        return copy;
+      const existing = prev.find((it) => it.variantId === variant.id);
+      if (existing) {
+        return prev.map((it) =>
+          it.variantId === variant.id ? { ...it, quantity: it.quantity + 1 } : it,
+        );
       }
-      return [...prev, item];
+      return [
+        ...prev,
+        {
+          variantId: variant.id,
+          productId: product.id,
+          productName: product.name,
+          label: variant.label,
+          price_cents: variant.price_cents,
+          weight_grams: variant.weight_grams,
+          quantity: 1,
+          color: product.color,
+        },
+      ];
     });
-    setOpen(true);
   };
 
-  const removeItem = (variantId: string) =>
-    setItems((prev) => prev.filter((i) => i.variantId !== variantId));
-
-  const setQuantity = (variantId: string, qty: number) => {
-    if (qty <= 0) return removeItem(variantId);
-    setItems((prev) => prev.map((i) => (i.variantId === variantId ? { ...i, quantity: qty } : i)));
+  const removeItem = (variantId: string) => {
+    setItems((prev) => prev.filter((it) => it.variantId !== variantId));
   };
 
-  const clear = () => setItems([]);
+  const updateQuantity = (variantId: string, qty: number) => {
+    if (qty <= 0) {
+      removeItem(variantId);
+      return;
+    }
+    setItems((prev) =>
+      prev.map((it) => (it.variantId === variantId ? { ...it, quantity: qty } : it)),
+    );
+  };
 
-  const totalCents = useMemo(
-    () => items.reduce((sum, i) => sum + i.unitPriceCents * i.quantity, 0),
-    [items],
-  );
-  const itemCount = useMemo(() => items.reduce((s, i) => s + i.quantity, 0), [items]);
+  const clearCart = () => setItems([]);
+
+  const totalCents = cartTotalCents(items);
+  const itemCount = items.reduce((sum, it) => sum + it.quantity, 0);
 
   return (
     <CartContext.Provider
-      value={{
-        items,
-        addItem,
-        removeItem,
-        setQuantity,
-        clear,
-        totalCents,
-        itemCount,
-        isOpen,
-        open: () => setOpen(true),
-        close: () => setOpen(false),
-      }}
+      value={{ items, addItem, removeItem, updateQuantity, clearCart, totalCents, itemCount }}
     >
       {children}
     </CartContext.Provider>
   );
 }
-
-export function useCart() {
-  const ctx = useContext(CartContext);
-  if (!ctx) throw new Error("useCart must be used inside CartProvider");
-  return ctx;
-}
-
-export const formatBRL = (cents: number) =>
-  (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-
-export const variantLabel = (weight: number, grind: string | null) => {
-  const w = weight >= 1000 ? `${weight / 1000}kg` : `${weight}g`;
-  if (!grind) return w;
-  return `${w} · ${grind === "moido" ? "moído" : "grãos"}`;
-};

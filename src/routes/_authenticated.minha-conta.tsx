@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, FormEvent } from "react";
-import { Loader2, ExternalLink, LogOut, Search } from "lucide-react";
+import { Loader2, ExternalLink, LogOut, Search, Package } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { getStripeEnvironment } from "@/lib/stripe";
+import { brl } from "@/lib/cart";
 
 export const Route = createFileRoute("/_authenticated/minha-conta")({
   head: () => ({
@@ -36,6 +37,32 @@ interface Subscription {
   cancel_at_period_end: boolean | null;
 }
 
+interface OrderItem {
+  id: string;
+  quantity: number;
+  unit_price_cents: number;
+  label_snapshot: string;
+}
+
+interface Order {
+  id: string;
+  status: string;
+  total_cents: number;
+  shipping_method: string | null;
+  shipping_service_name: string | null;
+  shipping_cost_cents: number;
+  created_at: string;
+  order_items: OrderItem[];
+}
+
+const ORDER_STATUS_LABELS: Record<string, { label: string; color: string }> = {
+  pending: { label: "Aguardando pagamento", color: "bg-yellow-100 text-yellow-800" },
+  paid: { label: "Pago", color: "bg-blue-100 text-blue-800" },
+  shipped: { label: "Enviado", color: "bg-orange-100 text-orange-800" },
+  delivered: { label: "Entregue", color: "bg-green-100 text-green-800" },
+  cancelled: { label: "Cancelado", color: "bg-gray-100 text-gray-600" },
+};
+
 const PRICE_LABEL: Record<string, string> = {
   amber_mensal: "Amber Mensal · R$189/mês",
   amber_anual: "Amber Anual · R$179/mês",
@@ -56,6 +83,7 @@ function MinhaContaPage() {
     state: "",
   });
   const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
@@ -77,7 +105,12 @@ function MinhaContaPage() {
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
-    ]).then(([profRes, subRes]) => {
+      supabase
+        .from("orders")
+        .select("id, status, total_cents, shipping_method, shipping_service_name, shipping_cost_cents, created_at, order_items(id, quantity, unit_price_cents, label_snapshot)")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false }),
+    ]).then(([profRes, subRes, ordersRes]) => {
       if (!active) return;
       if (profRes.data) {
         setProfile({
@@ -94,6 +127,7 @@ function MinhaContaPage() {
         });
       }
       setSubscription(subRes.data ?? null);
+      setOrders((ordersRes.data as Order[]) ?? []);
       setLoading(false);
     });
 
@@ -250,6 +284,73 @@ function MinhaContaPage() {
               Ver planos
             </Link>
           </>
+        )}
+      </section>
+
+      {/* ORDERS */}
+      <section className="mt-10 rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
+          Meus pedidos
+        </p>
+        <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
+          Histórico de compras
+        </h2>
+
+        {orders.length === 0 ? (
+          <div className="mt-6 flex flex-col items-center gap-3 py-8 text-center">
+            <Package className="h-10 w-10 text-muted-foreground/30" />
+            <p className="text-sm text-muted-foreground">Você ainda não fez nenhum pedido.</p>
+            <Link
+              to="/marketplace"
+              className="mt-2 inline-flex items-center rounded-full bg-ember px-5 py-2 text-sm font-semibold text-ember-foreground hover:scale-[1.02]"
+            >
+              Ver cafés
+            </Link>
+          </div>
+        ) : (
+          <ul className="mt-6 space-y-4">
+            {orders.map((order) => {
+              const st = ORDER_STATUS_LABELS[order.status] ?? {
+                label: order.status,
+                color: "bg-gray-100 text-gray-600",
+              };
+              return (
+                <li key={order.id} className="rounded-xl border border-border p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(order.created_at).toLocaleDateString("pt-BR", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </p>
+                      <ul className="mt-1 space-y-0.5">
+                        {order.order_items.map((it) => (
+                          <li key={it.id} className="text-sm text-foreground">
+                            {it.label_snapshot} × {it.quantity}
+                          </li>
+                        ))}
+                      </ul>
+                      {order.shipping_service_name && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Entrega: {order.shipping_service_name}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-col items-end gap-2">
+                      <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${st.color}`}>
+                        {st.label}
+                      </span>
+                      <span className="text-sm font-bold text-foreground">
+                        {brl(order.total_cents)}
+                      </span>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </section>
 

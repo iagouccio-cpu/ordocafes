@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.create-order-checkout]
 verify_jwt = false
+
+[functions.calculate-shipping]
+verify_jwt = false

@@ -1,14 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Menu, X, User, Settings, ShoppingBag } from "lucide-react";
+import { Menu, X, User, Settings } from "lucide-react";
 import { OrdoLogo } from "./OrdoLogo";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useCart } from "@/contexts/CartContext";
+import { CartButton } from "@/components/shop/CartDrawer";
 
 const navItems = [
   { to: "/", label: "Início" },
-  { to: "/comprar", label: "Comprar" },
+  { to: "/marketplace", label: "Comprar" },
   { to: "/assinatura", label: "Assinatura" },
   { to: "/blog", label: "Blog" },
 ] as const;
@@ -17,7 +17,6 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const { user } = useAuth();
   const [isAdmin, setIsAdmin] = useState(false);
-  const { itemCount, open: openCart } = useCart();
 
   useEffect(() => {
     if (!user) {
@@ -64,18 +63,6 @@ export function SiteHeader() {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
-          <button
-            onClick={openCart}
-            aria-label="Abrir carrinho"
-            className="relative inline-flex items-center justify-center rounded-full border border-ink/20 p-2 text-ink hover:bg-ink/5"
-          >
-            <ShoppingBag className="h-4 w-4" />
-            {itemCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ember px-1 text-[10px] font-bold text-ember-foreground">
-                {itemCount}
-              </span>
-            )}
-          </button>
           {user ? (
             <>
               {isAdmin && (
@@ -94,12 +81,6 @@ export function SiteHeader() {
                 <User className="h-4 w-4" />
                 Minha conta
               </Link>
-              <Link
-                to="/meus-pedidos"
-                className="text-sm font-medium text-ink/75 hover:text-ember"
-              >
-                Meus pedidos
-              </Link>
             </>
           ) : (
             <Link
@@ -109,6 +90,7 @@ export function SiteHeader() {
               Entrar
             </Link>
           )}
+          <CartButton />
           <Link
             to="/assinatura"
             className="rounded-full bg-ember px-5 py-2 text-sm font-semibold text-ember-foreground transition-transform hover:scale-105"

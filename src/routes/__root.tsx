@@ -4,9 +4,8 @@ import appCss from "../styles.css?url";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { AuthProvider } from "@/contexts/AuthContext";
-import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { CartProvider } from "@/contexts/CartContext";
-import { CartDrawer } from "@/components/CartDrawer";
+import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 
 function NotFoundComponent() {
   return (
@@ -86,15 +85,14 @@ function RootComponent() {
   return (
     <AuthProvider>
       <CartProvider>
-        <div className="flex min-h-screen flex-col bg-background text-foreground">
-          <PaymentTestModeBanner />
-          <SiteHeader />
-          <main className="flex-1">
-            <Outlet />
-          </main>
-          <SiteFooter />
-          <CartDrawer />
-        </div>
+      <div className="flex min-h-screen flex-col bg-background text-foreground">
+        <PaymentTestModeBanner />
+        <SiteHeader />
+        <main className="flex-1">
+          <Outlet />
+        </main>
+        <SiteFooter />
+      </div>
       </CartProvider>
     </AuthProvider>
   );

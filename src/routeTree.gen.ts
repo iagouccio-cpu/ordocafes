@@ -11,20 +11,17 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as ComprarRouteImport } from './routes/comprar'
 import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as AssinaturaRouteImport } from './routes/assinatura'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as PedidoSucessoRouteImport } from './routes/pedido.sucesso'
 import { Route as BlogPreparoRouteImport } from './routes/blog_.preparo'
 import { Route as BlogConservacaoRouteImport } from './routes/blog_.conservacao'
 import { Route as AssinaturaSucessoRouteImport } from './routes/assinatura.sucesso'
 import { Route as AuthenticatedMinhaContaRouteImport } from './routes/_authenticated.minha-conta'
-import { Route as AuthenticatedMeusPedidosRouteImport } from './routes/_authenticated.meus-pedidos'
-import { Route as AuthenticatedCheckoutRouteImport } from './routes/_authenticated.checkout'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated.admin'
+import { Route as AuthenticatedComprarCheckoutRouteImport } from './routes/_authenticated.comprar.checkout'
 import { Route as AuthenticatedAssinaturaCheckoutRouteImport } from './routes/_authenticated.assinatura.checkout'
 
 const MarketplaceRoute = MarketplaceRouteImport.update({
@@ -35,11 +32,6 @@ const MarketplaceRoute = MarketplaceRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ComprarRoute = ComprarRouteImport.update({
-  id: '/comprar',
-  path: '/comprar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CadastroRoute = CadastroRouteImport.update({
@@ -66,11 +58,6 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PedidoSucessoRoute = PedidoSucessoRouteImport.update({
-  id: '/pedido/sucesso',
-  path: '/pedido/sucesso',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const BlogPreparoRoute = BlogPreparoRouteImport.update({
   id: '/blog_/preparo',
   path: '/blog/preparo',
@@ -91,22 +78,17 @@ const AuthenticatedMinhaContaRoute = AuthenticatedMinhaContaRouteImport.update({
   path: '/minha-conta',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedMeusPedidosRoute =
-  AuthenticatedMeusPedidosRouteImport.update({
-    id: '/meus-pedidos',
-    path: '/meus-pedidos',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
-const AuthenticatedCheckoutRoute = AuthenticatedCheckoutRouteImport.update({
-  id: '/checkout',
-  path: '/checkout',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedComprarCheckoutRoute =
+  AuthenticatedComprarCheckoutRouteImport.update({
+    id: '/comprar/checkout',
+    path: '/comprar/checkout',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedAssinaturaCheckoutRoute =
   AuthenticatedAssinaturaCheckoutRouteImport.update({
     id: '/assinatura/checkout',
@@ -119,36 +101,30 @@ export interface FileRoutesByFullPath {
   '/assinatura': typeof AssinaturaRouteWithChildren
   '/blog': typeof BlogRoute
   '/cadastro': typeof CadastroRoute
-  '/comprar': typeof ComprarRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
   '/admin': typeof AuthenticatedAdminRoute
-  '/checkout': typeof AuthenticatedCheckoutRoute
-  '/meus-pedidos': typeof AuthenticatedMeusPedidosRoute
   '/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
   '/blog/conservacao': typeof BlogConservacaoRoute
   '/blog/preparo': typeof BlogPreparoRoute
-  '/pedido/sucesso': typeof PedidoSucessoRoute
   '/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
+  '/comprar/checkout': typeof AuthenticatedComprarCheckoutRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/assinatura': typeof AssinaturaRouteWithChildren
   '/blog': typeof BlogRoute
   '/cadastro': typeof CadastroRoute
-  '/comprar': typeof ComprarRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
   '/admin': typeof AuthenticatedAdminRoute
-  '/checkout': typeof AuthenticatedCheckoutRoute
-  '/meus-pedidos': typeof AuthenticatedMeusPedidosRoute
   '/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
   '/blog/conservacao': typeof BlogConservacaoRoute
   '/blog/preparo': typeof BlogPreparoRoute
-  '/pedido/sucesso': typeof PedidoSucessoRoute
   '/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
+  '/comprar/checkout': typeof AuthenticatedComprarCheckoutRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -157,18 +133,15 @@ export interface FileRoutesById {
   '/assinatura': typeof AssinaturaRouteWithChildren
   '/blog': typeof BlogRoute
   '/cadastro': typeof CadastroRoute
-  '/comprar': typeof ComprarRoute
   '/login': typeof LoginRoute
   '/marketplace': typeof MarketplaceRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
-  '/_authenticated/checkout': typeof AuthenticatedCheckoutRoute
-  '/_authenticated/meus-pedidos': typeof AuthenticatedMeusPedidosRoute
   '/_authenticated/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
   '/blog_/conservacao': typeof BlogConservacaoRoute
   '/blog_/preparo': typeof BlogPreparoRoute
-  '/pedido/sucesso': typeof PedidoSucessoRoute
   '/_authenticated/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
+  '/_authenticated/comprar/checkout': typeof AuthenticatedComprarCheckoutRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -177,36 +150,30 @@ export interface FileRouteTypes {
     | '/assinatura'
     | '/blog'
     | '/cadastro'
-    | '/comprar'
     | '/login'
     | '/marketplace'
     | '/admin'
-    | '/checkout'
-    | '/meus-pedidos'
     | '/minha-conta'
     | '/assinatura/sucesso'
     | '/blog/conservacao'
     | '/blog/preparo'
-    | '/pedido/sucesso'
     | '/assinatura/checkout'
+    | '/comprar/checkout'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/assinatura'
     | '/blog'
     | '/cadastro'
-    | '/comprar'
     | '/login'
     | '/marketplace'
     | '/admin'
-    | '/checkout'
-    | '/meus-pedidos'
     | '/minha-conta'
     | '/assinatura/sucesso'
     | '/blog/conservacao'
     | '/blog/preparo'
-    | '/pedido/sucesso'
     | '/assinatura/checkout'
+    | '/comprar/checkout'
   id:
     | '__root__'
     | '/'
@@ -214,18 +181,15 @@ export interface FileRouteTypes {
     | '/assinatura'
     | '/blog'
     | '/cadastro'
-    | '/comprar'
     | '/login'
     | '/marketplace'
     | '/_authenticated/admin'
-    | '/_authenticated/checkout'
-    | '/_authenticated/meus-pedidos'
     | '/_authenticated/minha-conta'
     | '/assinatura/sucesso'
     | '/blog_/conservacao'
     | '/blog_/preparo'
-    | '/pedido/sucesso'
     | '/_authenticated/assinatura/checkout'
+    | '/_authenticated/comprar/checkout'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -234,12 +198,10 @@ export interface RootRouteChildren {
   AssinaturaRoute: typeof AssinaturaRouteWithChildren
   BlogRoute: typeof BlogRoute
   CadastroRoute: typeof CadastroRoute
-  ComprarRoute: typeof ComprarRoute
   LoginRoute: typeof LoginRoute
   MarketplaceRoute: typeof MarketplaceRoute
   BlogConservacaoRoute: typeof BlogConservacaoRoute
   BlogPreparoRoute: typeof BlogPreparoRoute
-  PedidoSucessoRoute: typeof PedidoSucessoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -256,13 +218,6 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/comprar': {
-      id: '/comprar'
-      path: '/comprar'
-      fullPath: '/comprar'
-      preLoaderRoute: typeof ComprarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cadastro': {
@@ -300,13 +255,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/pedido/sucesso': {
-      id: '/pedido/sucesso'
-      path: '/pedido/sucesso'
-      fullPath: '/pedido/sucesso'
-      preLoaderRoute: typeof PedidoSucessoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/blog_/preparo': {
       id: '/blog_/preparo'
       path: '/blog/preparo'
@@ -335,25 +283,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMinhaContaRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/meus-pedidos': {
-      id: '/_authenticated/meus-pedidos'
-      path: '/meus-pedidos'
-      fullPath: '/meus-pedidos'
-      preLoaderRoute: typeof AuthenticatedMeusPedidosRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/checkout': {
-      id: '/_authenticated/checkout'
-      path: '/checkout'
-      fullPath: '/checkout'
-      preLoaderRoute: typeof AuthenticatedCheckoutRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/comprar/checkout': {
+      id: '/_authenticated/comprar/checkout'
+      path: '/comprar/checkout'
+      fullPath: '/comprar/checkout'
+      preLoaderRoute: typeof AuthenticatedComprarCheckoutRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/assinatura/checkout': {
@@ -368,18 +309,16 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
-  AuthenticatedCheckoutRoute: typeof AuthenticatedCheckoutRoute
-  AuthenticatedMeusPedidosRoute: typeof AuthenticatedMeusPedidosRoute
   AuthenticatedMinhaContaRoute: typeof AuthenticatedMinhaContaRoute
   AuthenticatedAssinaturaCheckoutRoute: typeof AuthenticatedAssinaturaCheckoutRoute
+  AuthenticatedComprarCheckoutRoute: typeof AuthenticatedComprarCheckoutRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
-  AuthenticatedCheckoutRoute: AuthenticatedCheckoutRoute,
-  AuthenticatedMeusPedidosRoute: AuthenticatedMeusPedidosRoute,
   AuthenticatedMinhaContaRoute: AuthenticatedMinhaContaRoute,
   AuthenticatedAssinaturaCheckoutRoute: AuthenticatedAssinaturaCheckoutRoute,
+  AuthenticatedComprarCheckoutRoute: AuthenticatedComprarCheckoutRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
@@ -404,13 +343,20 @@ const rootRouteChildren: RootRouteChildren = {
   AssinaturaRoute: AssinaturaRouteWithChildren,
   BlogRoute: BlogRoute,
   CadastroRoute: CadastroRoute,
-  ComprarRoute: ComprarRoute,
   LoginRoute: LoginRoute,
   MarketplaceRoute: MarketplaceRoute,
   BlogConservacaoRoute: BlogConservacaoRoute,
   BlogPreparoRoute: BlogPreparoRoute,
-  PedidoSucessoRoute: PedidoSucessoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}
