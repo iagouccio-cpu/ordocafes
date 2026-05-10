@@ -37,6 +37,73 @@ async function upsertSubscription(sub: any, env: StripeEnv) {
   );
 }
 
+async function handleCheckoutCompleted(session: any) {
+  const orderId = session.metadata?.order_id;
+  const kind = session.metadata?.order_kind;
+  if (!orderId || kind !== "ecommerce") {
+    console.log("checkout completed (non-order session):", session.id);
+    return;
+  }
+
+  if (session.payment_status !== "paid") {
+    console.log("checkout completed but not paid yet:", session.id, session.payment_status);
+    return;
+  }
+
+  // Fetch the order and items
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, status")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (!order) {
+    console.error("order not found:", orderId);
+    return;
+  }
+  if (order.status === "paid" || order.status === "preparing" || order.status === "shipped" || order.status === "delivered") {
+    console.log("order already processed:", orderId);
+    return;
+  }
+
+  // Determine payment_method (card | pix)
+  let paymentMethod: string | null = null;
+  const pmTypes: string[] = session.payment_method_types ?? [];
+  if (session.payment_intent && typeof session.payment_intent === "object") {
+    paymentMethod = session.payment_intent.payment_method_types?.[0] ?? null;
+  }
+  if (!paymentMethod && pmTypes.length === 1) paymentMethod = pmTypes[0];
+
+  // Update order
+  await supabase
+    .from("orders")
+    .update({
+      status: "paid",
+      payment_method: paymentMethod,
+      stripe_payment_intent: typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id ?? null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", orderId);
+
+  // Decrement stock atomically per item
+  const { data: items } = await supabase
+    .from("order_items")
+    .select("variant_id, quantity")
+    .eq("order_id", orderId);
+  for (const it of items ?? []) {
+    if (!it.variant_id) continue;
+    const { data: v } = await supabase
+      .from("product_variants")
+      .select("stock_qty")
+      .eq("id", it.variant_id)
+      .maybeSingle();
+    if (v) {
+      const newQty = Math.max(0, (v.stock_qty ?? 0) - it.quantity);
+      await supabase.from("product_variants").update({ stock_qty: newQty }).eq("id", it.variant_id);
+    }
+  }
+  console.log("order paid + stock updated:", orderId);
+}
+
 serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
   const url = new URL(req.url);
@@ -59,7 +126,7 @@ serve(async (req) => {
           .eq("environment", env);
         break;
       case "checkout.session.completed":
-        console.log("checkout completed:", event.data.object.id);
+        await handleCheckoutCompleted(event.data.object);
         break;
       case "invoice.payment_failed":
         console.log("payment failed:", event.data.object.id);
