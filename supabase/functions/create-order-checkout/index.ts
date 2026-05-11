@@ -31,7 +31,7 @@ serve(async (req) => {
     }
     const user = userData.user;
 
-    const { order_id, returnUrl, environment } = await req.json();
+    const { order_id, returnUrl, environment, payment_method } = await req.json();
     if (!order_id || typeof order_id !== "string") {
       return new Response(JSON.stringify({ error: "order_id obrigatório" }), {
         status: 400,
@@ -42,10 +42,10 @@ serve(async (req) => {
     // Load order + items + variants
     const { data: order, error: orderErr } = await supabase
       .from("orders")
-      .select("*, order_items(*, product_variants(label, price_cents))")
+      .select("*, order_items(*, product_variants(price_cents))")
       .eq("id", order_id)
       .eq("user_id", user.id)
-      .eq("status", "pending")
+      .in("status", ["pending", "pending_payment"])
       .maybeSingle();
 
     if (orderErr || !order) {
@@ -64,20 +64,21 @@ serve(async (req) => {
         currency: "brl",
         unit_amount: item.unit_price_cents,
         product_data: {
-          name: item.label_snapshot,
+          name: `${item.product_name ?? "Produto"} — ${item.variant_label ?? ""}`.trim(),
         },
       },
       quantity: item.quantity,
     }));
 
     // Add shipping as a separate line item if applicable
-    if (order.shipping_cost_cents > 0) {
+    const shippingCents = order.shipping_cents ?? order.shipping_cost_cents ?? 0;
+    if (shippingCents > 0) {
       lineItems.push({
         price_data: {
           currency: "brl",
-          unit_amount: order.shipping_cost_cents,
+          unit_amount: shippingCents,
           product_data: {
-            name: `Frete — ${order.shipping_service_name ?? "Entrega"}`,
+            name: `Frete — ${order.shipping_service ?? "Entrega"}`,
           },
         },
         quantity: 1,
@@ -85,13 +86,14 @@ serve(async (req) => {
     }
 
     const origin = req.headers.get("origin") ?? "https://ordocafes.com.br";
+    const methodTypes = payment_method === "pix" ? ["pix"] : ["card"];
     const session = await stripe.checkout.sessions.create({
       line_items: lineItems,
       mode: "payment",
-      payment_method_types: ["pix"],
+      payment_method_types: methodTypes,
       ui_mode: "embedded",
       return_url:
-        returnUrl || `${origin}/minha-conta?pedido={CHECKOUT_SESSION_ID}`,
+        returnUrl || `${origin}/pedido/sucesso?session_id={CHECKOUT_SESSION_ID}`,
       customer_email: user.email,
       metadata: {
         order_id,
@@ -104,7 +106,7 @@ serve(async (req) => {
       .from("orders")
       .update({
         stripe_session_id: session.id,
-        environment: env,
+        payment_method: payment_method === "pix" ? "pix" : "card",
         updated_at: new Date().toISOString(),
       })
       .eq("id", order_id);

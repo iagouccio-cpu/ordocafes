@@ -1429,8 +1429,10 @@ function ProductForm({
     setErr(null);
     setSubmitting(true);
     try {
+      const slug = name.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       const payload = {
         name: name.trim(),
+        slug,
         description: description.trim() || null,
         image_url: imageUrl.trim() || null,
       };
@@ -1438,7 +1440,7 @@ function ProductForm({
         const { error } = await supabase.from("products").update(payload).eq("id", initial.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("products").insert(payload);
+        const { error } = await supabase.from("products").insert([payload]);
         if (error) throw error;
       }
       onDone();
@@ -1493,12 +1495,14 @@ function VariantForm({
     if (isNaN(price) || price <= 0) { setErr("Informe um preço válido."); return; }
     setSubmitting(true);
     try {
-      const { error } = await supabase.from("product_variants").insert({
+      const w = weightGrams ? parseInt(weightGrams) : 0;
+      if (!w) { setErr("Informe um peso válido."); setSubmitting(false); return; }
+      const { error } = await supabase.from("product_variants").insert([{
         product_id: productId,
-        weight_grams: weightGrams ? parseInt(weightGrams) : null,
+        weight_grams: w,
         price_cents: price,
         grind: grind || null,
-      });
+      }]);
       if (error) throw error;
       onDone();
     } catch (e: unknown) {

@@ -47,6 +47,224 @@ export type Database = {
         }
         Relationships: []
       }
+      order_items: {
+        Row: {
+          created_at: string
+          id: string
+          order_id: string
+          product_name: string
+          quantity: number
+          subtotal_cents: number
+          unit_price_cents: number
+          variant_id: string | null
+          variant_label: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          order_id: string
+          product_name: string
+          quantity: number
+          subtotal_cents: number
+          unit_price_cents: number
+          variant_id?: string | null
+          variant_label: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          order_id?: string
+          product_name?: string
+          quantity?: number
+          subtotal_cents?: number
+          unit_price_cents?: number
+          variant_id?: string | null
+          variant_label?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          created_at: string
+          id: string
+          notes: string | null
+          payment_method: string | null
+          ship_city: string | null
+          ship_complement: string | null
+          ship_cpf: string | null
+          ship_full_name: string | null
+          ship_neighborhood: string | null
+          ship_number: string | null
+          ship_phone: string | null
+          ship_state: string | null
+          ship_street: string | null
+          ship_zip: string | null
+          shipping_cents: number
+          shipping_method: string
+          shipping_service: string | null
+          status: string
+          stripe_payment_intent: string | null
+          stripe_session_id: string | null
+          subtotal_cents: number
+          total_cents: number
+          tracking_code: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          payment_method?: string | null
+          ship_city?: string | null
+          ship_complement?: string | null
+          ship_cpf?: string | null
+          ship_full_name?: string | null
+          ship_neighborhood?: string | null
+          ship_number?: string | null
+          ship_phone?: string | null
+          ship_state?: string | null
+          ship_street?: string | null
+          ship_zip?: string | null
+          shipping_cents?: number
+          shipping_method: string
+          shipping_service?: string | null
+          status?: string
+          stripe_payment_intent?: string | null
+          stripe_session_id?: string | null
+          subtotal_cents?: number
+          total_cents?: number
+          tracking_code?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          payment_method?: string | null
+          ship_city?: string | null
+          ship_complement?: string | null
+          ship_cpf?: string | null
+          ship_full_name?: string | null
+          ship_neighborhood?: string | null
+          ship_number?: string | null
+          ship_phone?: string | null
+          ship_state?: string | null
+          ship_street?: string | null
+          ship_zip?: string | null
+          shipping_cents?: number
+          shipping_method?: string
+          shipping_service?: string | null
+          status?: string
+          stripe_payment_intent?: string | null
+          stripe_session_id?: string | null
+          subtotal_cents?: number
+          total_cents?: number
+          tracking_code?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      product_variants: {
+        Row: {
+          active: boolean
+          created_at: string
+          grind: string | null
+          id: string
+          price_cents: number
+          product_id: string
+          sku: string | null
+          stock_qty: number
+          updated_at: string
+          weight_grams: number
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          grind?: string | null
+          id?: string
+          price_cents: number
+          product_id: string
+          sku?: string | null
+          stock_qty?: number
+          updated_at?: string
+          weight_grams: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          grind?: string | null
+          id?: string
+          price_cents?: number
+          product_id?: string
+          sku?: string | null
+          stock_qty?: number
+          updated_at?: string
+          weight_grams?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string | null
+          name: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          name: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          name?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           city: string | null
