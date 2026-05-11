@@ -32,17 +32,21 @@ export const Route = createFileRoute("/_authenticated/admin")({
   }),
   beforeLoad: async () => {
     const { data: sess } = await supabase.auth.getSession();
-    const userId = sess.session?.user.id;
-    if (!userId) {
+    const email = sess.session?.user.email;
+    if (!email) {
       throw redirect({ to: "/login", search: { redirect: "/admin" } });
     }
-    const { data: roles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId);
-    const isAdmin = (roles ?? []).some((r) => r.role === "admin");
-    if (!isAdmin) {
-      throw redirect({ to: "/" });
+    const ADMIN_EMAILS = [
+      "iago.uccio@gmail.com",
+      "iago.uccio+admin@gmail.com",
+    ];
+    if (!ADMIN_EMAILS.includes(email)) {
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", sess.session!.user.id);
+      const isAdmin = (roles ?? []).some((r) => r.role === "admin");
+      if (!isAdmin) throw redirect({ to: "/" });
     }
   },
   component: AdminPage,
