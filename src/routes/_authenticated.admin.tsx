@@ -60,7 +60,6 @@ interface Product {
 interface ProductVariant {
   id: string;
   product_id: string;
-  label: string;
   weight_grams: number | null;
   price_cents: number;
   grind: string | null;
@@ -1359,7 +1358,7 @@ function ProductsTab({
                       <TableBody>
                         {variantsByProduct(p.id).map((v) => (
                           <TableRow key={v.id}>
-                            <TableCell>{v.label}</TableCell>
+                            <TableCell>{v.grind === "moido" ? "Moído" : v.grind === "graos" ? "Grãos" : "Padrão"}</TableCell>
                             <TableCell className="text-right">
                               {v.weight_grams ? `${v.weight_grams}g` : "—"}
                             </TableCell>
@@ -1469,7 +1468,6 @@ function VariantForm({
   productId: string;
   onDone: () => void;
 }) {
-  const [label, setLabel] = useState("");
   const [weightGrams, setWeightGrams] = useState("");
   const [priceBrl, setPriceBrl] = useState("");
   const [grind, setGrind] = useState<"moido" | "graos" | "">("");
@@ -1479,14 +1477,12 @@ function VariantForm({
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErr(null);
-    if (!label.trim()) { setErr("Informe o nome da variante."); return; }
     const price = Math.round(parseFloat(priceBrl) * 100);
     if (isNaN(price) || price <= 0) { setErr("Informe um preço válido."); return; }
     setSubmitting(true);
     try {
       const { error } = await supabase.from("product_variants").insert({
         product_id: productId,
-        label: label.trim(),
         weight_grams: weightGrams ? parseInt(weightGrams) : null,
         price_cents: price,
         grind: grind || null,
@@ -1502,10 +1498,6 @@ function VariantForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-3">
-      <label className="block text-sm">
-        <span className="mb-1 block text-ink/70">Nome da variante *</span>
-        <Input value={label} onChange={(e) => setLabel(e.target.value)} required placeholder="Ex: 200g — Moído" />
-      </label>
       <div className="grid grid-cols-2 gap-3">
         <label className="text-sm">
           <span className="mb-1 block text-ink/70">Peso (g)</span>

@@ -125,12 +125,12 @@ function ComprarCheckoutPage() {
       { onConflict: "user_id" },
     );
 
-    const shippingCostCents = shipping === "retirada" ? 0 : 2000;
-    const shippingServiceName = shipping === "retirada"
+    const shippingCents = shipping === "retirada" ? 0 : 2000;
+    const shippingService = shipping === "retirada"
       ? "Retirada — Faria Lima Plaza"
       : "Entrega (a combinar)";
 
-    const orderTotalCents = totalCents + shippingCostCents;
+    const orderTotalCents = totalCents + shippingCents;
 
     const { data: orderData, error: orderErr } = await supabase
       .from("orders")
@@ -138,10 +138,10 @@ function ComprarCheckoutPage() {
         user_id: user!.id,
         status: "pending",
         shipping_method: shipping === "retirada" ? "retirada" : "melhor_envio",
-        shipping_cost_cents: shippingCostCents,
-        shipping_service_name: shippingServiceName,
+        shipping_cents: shippingCents,
+        shipping_service: shippingService,
+        subtotal_cents: totalCents,
         total_cents: orderTotalCents,
-        environment: "live",
       })
       .select("id")
       .single();
@@ -156,10 +156,12 @@ function ComprarCheckoutPage() {
 
     const orderItemsPayload = items.map((it) => ({
       order_id: newOrderId,
-      product_variant_id: it.variantId,
+      variant_id: it.variantId,
       quantity: it.quantity,
       unit_price_cents: it.price_cents,
-      label_snapshot: `${it.productName} — ${it.label}`,
+      subtotal_cents: it.price_cents * it.quantity,
+      product_name: it.productName,
+      variant_label: it.label,
     }));
 
     const { error: itemsErr } = await supabase.from("order_items").insert(orderItemsPayload);

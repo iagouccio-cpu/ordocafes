@@ -41,7 +41,8 @@ interface OrderItem {
   id: string;
   quantity: number;
   unit_price_cents: number;
-  label_snapshot: string;
+  variant_label: string;
+  product_name: string;
 }
 
 interface Order {
@@ -49,8 +50,8 @@ interface Order {
   status: string;
   total_cents: number;
   shipping_method: string | null;
-  shipping_service_name: string | null;
-  shipping_cost_cents: number;
+  shipping_service: string | null;
+  shipping_cents: number;
   created_at: string;
   order_items: OrderItem[];
 }
@@ -107,7 +108,7 @@ function MinhaContaPage() {
         .maybeSingle(),
       supabase
         .from("orders")
-        .select("id, status, total_cents, shipping_method, shipping_service_name, shipping_cost_cents, created_at, order_items(id, quantity, unit_price_cents, label_snapshot)")
+        .select("id, status, total_cents, shipping_method, shipping_service, shipping_cents, created_at, order_items(id, quantity, unit_price_cents, variant_label, product_name)")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false }),
     ]).then(([profRes, subRes, ordersRes]) => {
@@ -328,13 +329,13 @@ function MinhaContaPage() {
                       <ul className="mt-1 space-y-0.5">
                         {order.order_items.map((it) => (
                           <li key={it.id} className="text-sm text-foreground">
-                            {it.label_snapshot} × {it.quantity}
+                            {it.product_name} — {it.variant_label} × {it.quantity}
                           </li>
                         ))}
                       </ul>
-                      {order.shipping_service_name && (
+                      {order.shipping_service && (
                         <p className="mt-1 text-xs text-muted-foreground">
-                          Entrega: {order.shipping_service_name}
+                          Entrega: {order.shipping_service}
                         </p>
                       )}
                     </div>

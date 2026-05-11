@@ -20,10 +20,18 @@ export const Route = createFileRoute("/marketplace")({
 
 interface Variant {
   id: string;
-  label: string;
   price_cents: number;
   weight_grams: number | null;
   grind: string | null;
+}
+
+function buildLabel(v: { weight_grams: number | null; grind: string | null }): string {
+  const w = v.weight_grams ? `${v.weight_grams}g` : "";
+  const g = v.grind === "moido" ? "Moído" : v.grind === "graos" ? "Grãos" : "";
+  if (w && g) return `${w} — ${g}`;
+  if (w) return w;
+  if (g) return g;
+  return "Padrão";
 }
 
 interface Product {
@@ -60,7 +68,7 @@ function MarketplacePage() {
     let active = true;
     Promise.all([
       supabase.from("products").select("id, name, description, image_url").eq("active", true).order("name"),
-      supabase.from("product_variants").select("id, product_id, label, price_cents, weight_grams, grind").eq("active", true).order("price_cents"),
+      supabase.from("product_variants").select("id, product_id, price_cents, weight_grams, grind").eq("active", true).order("price_cents"),
     ]).then(([prodRes, varRes]) => {
       if (!active) return;
       const prods = (prodRes.data ?? []) as (Product & { id: string })[];
@@ -151,7 +159,7 @@ function ProductCard({ product, variants }: { product: Product; variants: Varian
     };
     const cartVariant: CartVariant = {
       id: selectedVariant.id,
-      label: `${product.name} — ${selectedVariant.label}`,
+      label: `${product.name} — ${buildLabel(selectedVariant)}`,
       price_cents: selectedVariant.price_cents,
       weight_grams: selectedVariant.weight_grams,
     };
@@ -160,32 +168,23 @@ function ProductCard({ product, variants }: { product: Product; variants: Varian
     setTimeout(() => setJustAdded(false), 1500);
   };
 
-  // Unique weights (for size buttons)
-  const weights = [...new Set(variants.map((v) => {
-    const match = v.label.match(/^\d+g/);
-    return match ? match[0] : v.label;
-  }))];
+  const weightLabel = (v: Variant): string => v.weight_grams ? `${v.weight_grams}g` : "padrão";
 
-  // Group by display weight label
-  const byWeight = (weightLabel: string) =>
-    variants.filter((v) => v.label.startsWith(weightLabel));
+  const weights = [...new Set(variants.map(weightLabel))];
 
-  const selectedWeight = selectedVariant
-    ? (selectedVariant.label.match(/^\d+g/)?.[0] ?? selectedVariant.label)
-    : weights[0];
+  const byWeight = (w: string) => variants.filter((v) => weightLabel(v) === w);
+
+  const selectedWeight = selectedVariant ? weightLabel(selectedVariant) : weights[0];
 
   const selectWeight = (w: string) => {
     const group = byWeight(w);
-    // Prefer same grind if possible
-    const sameGrind = group.find(
-      (v) => v.grind === selectedVariant?.grind
-    );
+    const sameGrind = group.find((v) => v.grind === selectedVariant?.grind);
     setSelectedVariantId((sameGrind ?? group[0])?.id ?? "");
   };
 
   const selectGrind = (grind: string) => {
     const match = variants.find(
-      (v) => v.label.startsWith(selectedWeight) && v.grind === grind
+      (v) => weightLabel(v) === selectedWeight && v.grind === grind,
     );
     if (match) setSelectedVariantId(match.id);
   };
