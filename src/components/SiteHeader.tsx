@@ -13,6 +13,11 @@ const navItems = [
   { to: "/blog", label: "Blog" },
 ] as const;
 
+const ADMIN_EMAILS = [
+  "iago.uccio@gmail.com",
+  "iago.uccio+admin@gmail.com",
+];
+
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const { user } = useAuth();
@@ -21,6 +26,10 @@ export function SiteHeader() {
   useEffect(() => {
     if (!user) {
       setIsAdmin(false);
+      return;
+    }
+    if (user.email && ADMIN_EMAILS.includes(user.email)) {
+      setIsAdmin(true);
       return;
     }
     let cancelled = false;
@@ -62,7 +71,7 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 md:flex md:ml-8">
           {user ? (
             <>
               {isAdmin && (
