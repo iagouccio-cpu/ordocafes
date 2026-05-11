@@ -1268,6 +1268,11 @@ function ProductsTab({
     onChanged();
   };
 
+  const updateVariantPrice = async (id: string, priceCents: number) => {
+    await supabase.from("product_variants").update({ price_cents: priceCents }).eq("id", id);
+    onChanged();
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
@@ -1367,7 +1372,10 @@ function ProductsTab({
                               {v.weight_grams ? `${v.weight_grams}g` : "—"}
                             </TableCell>
                             <TableCell className="text-right">
-                              {brlCents(v.price_cents)}
+                              <PriceEditor
+                                priceCents={v.price_cents}
+                                onSave={(cents) => updateVariantPrice(v.id, cents)}
+                              />
                             </TableCell>
                             <TableCell>
                               <button
@@ -1536,3 +1544,55 @@ function VariantForm({
 
 const brlCents = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+function PriceEditor({
+  priceCents,
+  onSave,
+}: {
+  priceCents: number;
+  onSave: (cents: number) => Promise<void> | void;
+}) {
+  const initial = (priceCents / 100).toFixed(2).replace(".", ",");
+  const [value, setValue] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [savedAt, setSavedAt] = useState(0);
+
+  // Resync if the prop changes from outside
+  useEffect(() => { setValue(initial); }, [initial]);
+
+  const commit = async () => {
+    const parsed = parseFloat(value.replace(",", "."));
+    if (isNaN(parsed) || parsed < 0) { setValue(initial); return; }
+    const cents = Math.round(parsed * 100);
+    if (cents === priceCents) return;
+    setSaving(true);
+    try {
+      await onSave(cents);
+      setSavedAt(Date.now());
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const showCheck = savedAt > 0 && Date.now() - savedAt < 2000;
+
+  return (
+    <div className="flex items-center justify-end gap-1.5">
+      <span className="text-xs text-ink/50">R$</span>
+      <Input
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+          if (e.key === "Escape") setValue(initial);
+        }}
+        disabled={saving}
+        inputMode="decimal"
+        className="h-8 w-24 text-right text-sm"
+      />
+      {saving && <Loader2 className="h-3.5 w-3.5 animate-spin text-ink/50" />}
+      {showCheck && !saving && <span className="text-green-600 text-xs">✓</span>}
+    </div>
+  );
+}
