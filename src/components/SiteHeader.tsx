@@ -8,7 +8,7 @@ import { CartButton } from "@/components/shop/CartDrawer";
 
 const navItems = [
   { to: "/", label: "Início" },
-  { to: "/marketplace", label: "Comprar" },
+  { to: "/produtos", label: "Comprar" },
   { to: "/assinatura", label: "Assinatura" },
   { to: "/blog", label: "Blog" },
 ] as const;

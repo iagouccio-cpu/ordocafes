@@ -4,7 +4,7 @@ import { Loader2, ShoppingCart, Check, Truck, MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCart, brl, CartProduct, CartVariant } from "@/lib/cart";
 
-export const Route = createFileRoute("/marketplace")({
+export const Route = createFileRoute("/produtos")({
   head: () => ({
     meta: [
       { title: "Comprar cafés Ordo — Amber, Bloom e Drip" },

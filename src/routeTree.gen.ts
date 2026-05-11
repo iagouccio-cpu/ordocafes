@@ -9,7 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as MarketplaceRouteImport } from './routes/marketplace'
+import { Route as ProdutosRouteImport } from './routes/produtos'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as BlogRouteImport } from './routes/blog'
@@ -24,9 +24,9 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated.
 import { Route as AuthenticatedComprarCheckoutRouteImport } from './routes/_authenticated.comprar.checkout'
 import { Route as AuthenticatedAssinaturaCheckoutRouteImport } from './routes/_authenticated.assinatura.checkout'
 
-const MarketplaceRoute = MarketplaceRouteImport.update({
-  id: '/marketplace',
-  path: '/marketplace',
+const ProdutosRoute = ProdutosRouteImport.update({
+  id: '/produtos',
+  path: '/produtos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -102,7 +102,7 @@ export interface FileRoutesByFullPath {
   '/blog': typeof BlogRoute
   '/cadastro': typeof CadastroRoute
   '/login': typeof LoginRoute
-  '/marketplace': typeof MarketplaceRoute
+  '/produtos': typeof ProdutosRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
@@ -117,7 +117,7 @@ export interface FileRoutesByTo {
   '/blog': typeof BlogRoute
   '/cadastro': typeof CadastroRoute
   '/login': typeof LoginRoute
-  '/marketplace': typeof MarketplaceRoute
+  '/produtos': typeof ProdutosRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
@@ -134,7 +134,7 @@ export interface FileRoutesById {
   '/blog': typeof BlogRoute
   '/cadastro': typeof CadastroRoute
   '/login': typeof LoginRoute
-  '/marketplace': typeof MarketplaceRoute
+  '/produtos': typeof ProdutosRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
@@ -151,7 +151,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/cadastro'
     | '/login'
-    | '/marketplace'
+    | '/produtos'
     | '/admin'
     | '/minha-conta'
     | '/assinatura/sucesso'
@@ -166,7 +166,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/cadastro'
     | '/login'
-    | '/marketplace'
+    | '/produtos'
     | '/admin'
     | '/minha-conta'
     | '/assinatura/sucesso'
@@ -182,7 +182,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/cadastro'
     | '/login'
-    | '/marketplace'
+    | '/produtos'
     | '/_authenticated/admin'
     | '/_authenticated/minha-conta'
     | '/assinatura/sucesso'
@@ -199,18 +199,18 @@ export interface RootRouteChildren {
   BlogRoute: typeof BlogRoute
   CadastroRoute: typeof CadastroRoute
   LoginRoute: typeof LoginRoute
-  MarketplaceRoute: typeof MarketplaceRoute
+  ProdutosRoute: typeof ProdutosRoute
   BlogConservacaoRoute: typeof BlogConservacaoRoute
   BlogPreparoRoute: typeof BlogPreparoRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/marketplace': {
-      id: '/marketplace'
-      path: '/marketplace'
-      fullPath: '/marketplace'
-      preLoaderRoute: typeof MarketplaceRouteImport
+    '/produtos': {
+      id: '/produtos'
+      path: '/produtos'
+      fullPath: '/produtos'
+      preLoaderRoute: typeof ProdutosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -344,7 +344,7 @@ const rootRouteChildren: RootRouteChildren = {
   BlogRoute: BlogRoute,
   CadastroRoute: CadastroRoute,
   LoginRoute: LoginRoute,
-  MarketplaceRoute: MarketplaceRoute,
+  ProdutosRoute: ProdutosRoute,
   BlogConservacaoRoute: BlogConservacaoRoute,
   BlogPreparoRoute: BlogPreparoRoute,
 }

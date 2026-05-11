@@ -302,7 +302,7 @@ function MinhaContaPage() {
             <Package className="h-10 w-10 text-muted-foreground/30" />
             <p className="text-sm text-muted-foreground">Você ainda não fez nenhum pedido.</p>
             <Link
-              to="/marketplace"
+              to="/produtos"
               className="mt-2 inline-flex items-center rounded-full bg-ember px-5 py-2 text-sm font-semibold text-ember-foreground hover:scale-[1.02]"
             >
               Ver cafés

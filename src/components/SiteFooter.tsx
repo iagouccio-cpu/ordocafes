@@ -23,7 +23,7 @@ export function SiteFooter() {
           </p>
           <ul className="mt-5 space-y-3 text-sm">
             <li><Link to="/" className="hover:text-ember">Início</Link></li>
-            <li><Link to="/marketplace" className="hover:text-ember">Comprar</Link></li>
+            <li><Link to="/produtos" className="hover:text-ember">Comprar</Link></li>
             <li><Link to="/assinatura" className="hover:text-ember">Assinatura</Link></li>
             <li><Link to="/blog" className="hover:text-ember">Blog</Link></li>
           </ul>

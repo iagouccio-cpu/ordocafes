@@ -24,7 +24,7 @@ export const Route = createFileRoute("/")({
 
 const directions = [
   {
-    to: "/marketplace" as const,
+    to: "/produtos" as const,
     icon: ShoppingBag,
     eyebrow: "01",
     title: "Marketplace",
@@ -88,7 +88,7 @@ function HomePage() {
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
               <Link
-                to="/marketplace"
+                to="/produtos"
                 className="inline-flex items-center gap-2 rounded-full border border-cream/30 px-7 py-3.5 text-sm font-semibold text-cream transition-colors hover:bg-cream/10"
               >
                 Comprar avulso
@@ -177,7 +177,7 @@ function HomePage() {
             </dl>
 
             <Link
-              to="/marketplace"
+              to="/produtos"
               className="mt-10 inline-flex items-center gap-2 rounded-full bg-foreground px-7 py-3.5 text-sm font-semibold text-background transition-opacity hover:opacity-90"
             >
               Ver no marketplace

@@ -57,7 +57,7 @@ function ComprarCheckoutPage() {
 
   useEffect(() => {
     if (!loading && items.length === 0 && step === "address") {
-      navigate({ to: "/marketplace" });
+      navigate({ to: "/produtos" });
     }
   }, [items, loading, step]);
 
@@ -197,7 +197,7 @@ function ComprarCheckoutPage() {
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 md:py-20">
       <div className="mb-8">
-        <Link to="/marketplace" className="text-sm text-muted-foreground hover:text-ember">
+        <Link to="/produtos" className="text-sm text-muted-foreground hover:text-ember">
           ← Voltar à loja
         </Link>
         <h1 className="mt-4 font-display text-3xl font-black text-foreground md:text-4xl">
