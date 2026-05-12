@@ -108,13 +108,15 @@ function AdminPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [productVariants, setProductVariants] = useState<ProductVariant[]>([]);
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [orderItems, setOrderItems] = useState<OrderItemRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const loadAll = async () => {
     setLoading(true);
     setError(null);
-    const [salesRes, custRes, prodRes, varRes] = await Promise.all([
+    const [salesRes, custRes, prodRes, varRes, ordersRes, orderItemsRes] = await Promise.all([
       supabase
         .from("sales")
         .select("*, customers(name,email,phone)")
@@ -123,6 +125,8 @@ function AdminPage() {
       supabase.from("customers").select("*").order("name", { ascending: true }),
       supabase.from("products").select("*").order("name"),
       supabase.from("product_variants").select("*").order("price_cents"),
+      supabase.from("orders").select("*").order("created_at", { ascending: false }),
+      supabase.from("order_items").select("*"),
     ]);
     if (salesRes.error) setError(salesRes.error.message);
     if (custRes.error) setError(custRes.error.message);
@@ -130,6 +134,8 @@ function AdminPage() {
     setCustomers((custRes.data as Customer[]) ?? []);
     setProducts((prodRes.data as Product[]) ?? []);
     setProductVariants((varRes.data as ProductVariant[]) ?? []);
+    setOrders((ordersRes.data as OrderRow[]) ?? []);
+    setOrderItems((orderItemsRes.data as OrderItemRow[]) ?? []);
     setLoading(false);
   };
 
@@ -164,6 +170,7 @@ function AdminPage() {
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList>
             <TabsTrigger value="vendas">Vendas</TabsTrigger>
+            <TabsTrigger value="pedidos">Pedidos</TabsTrigger>
             <TabsTrigger value="clientes">Clientes</TabsTrigger>
             <TabsTrigger value="remarketing">Remarketing</TabsTrigger>
             <TabsTrigger value="produtos">Produtos</TabsTrigger>
@@ -173,6 +180,15 @@ function AdminPage() {
             <SalesTab
               sales={sales}
               customers={customers}
+              loading={loading}
+              onChanged={loadAll}
+            />
+          </TabsContent>
+
+          <TabsContent value="pedidos" className="mt-6">
+            <OrdersTab
+              orders={orders}
+              items={orderItems}
               loading={loading}
               onChanged={loadAll}
             />
