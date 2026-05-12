@@ -150,7 +150,7 @@ function ComprarCheckoutPage() {
       if (orderData) {
         newOrderId = orderData.id;
         const orderItemsPayload = items.map((it) => ({
-          order_id: newOrderId,
+          order_id: orderData.id,
           variant_id: it.variantId,
           quantity: it.quantity,
           unit_price_cents: it.price_cents,
@@ -360,6 +360,14 @@ Já vou fazer o PIX!`;
             </p>
           </div>
 
+          <div className="mt-6 flex justify-center">
+            <img
+              src="/pix-qr.png"
+              alt="QR Code PIX"
+              className="h-64 w-64 rounded-2xl border border-border bg-white object-contain p-3 shadow-soft"
+            />
+          </div>
+
           <div className="mt-6 space-y-4">
             <div className="rounded-xl border border-border bg-background p-4">
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
@@ -393,10 +401,10 @@ Já vou fazer o PIX!`;
           </div>
 
           <div className="mt-6 rounded-xl bg-secondary/60 p-4 text-sm text-muted-foreground space-y-1">
-            <p>1. Abra seu app de banco e escolha pagar via PIX.</p>
-            <p>2. Use a chave CNPJ acima ou escaneie o QR code da sua conta.</p>
+            <p>1. Abra seu app de banco e escaneie o QR code acima (ou use a chave CNPJ).</p>
+            <p>2. <strong>Digite manualmente o valor do pedido: {brl(orderTotal)}</strong> — este QR não tem valor pré-definido.</p>
             <p>3. Informe o código do pedido no campo de descrição.</p>
-            <p>4. Após o pagamento confirmado, você receberá uma atualização por WhatsApp.</p>
+            <p>4. Envie o comprovante pelo WhatsApp para confirmarmos e despacharmos seu pedido.</p>
           </div>
 
           <div className="mt-6 flex flex-wrap gap-3">
