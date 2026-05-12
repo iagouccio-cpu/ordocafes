@@ -97,6 +97,40 @@ interface Sale {
 const brl = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
+interface OrderRow {
+  id: string;
+  user_id: string;
+  status: string;
+  subtotal_cents: number;
+  shipping_cents: number;
+  total_cents: number;
+  shipping_method: string;
+  shipping_service: string | null;
+  tracking_code: string | null;
+  ship_full_name: string | null;
+  ship_phone: string | null;
+  ship_zip: string | null;
+  ship_street: string | null;
+  ship_number: string | null;
+  ship_complement: string | null;
+  ship_neighborhood: string | null;
+  ship_city: string | null;
+  ship_state: string | null;
+  payment_method: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+interface OrderItemRow {
+  id: string;
+  order_id: string;
+  product_name: string;
+  variant_label: string;
+  unit_price_cents: number;
+  quantity: number;
+  subtotal_cents: number;
+}
+
 const fmtDate = (d: string) => {
   const [y, m, day] = d.split("-");
   return `${day}/${m}/${y}`;
@@ -108,13 +142,15 @@ function AdminPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [productVariants, setProductVariants] = useState<ProductVariant[]>([]);
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [orderItems, setOrderItems] = useState<OrderItemRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const loadAll = async () => {
     setLoading(true);
     setError(null);
-    const [salesRes, custRes, prodRes, varRes] = await Promise.all([
+    const [salesRes, custRes, prodRes, varRes, ordersRes, orderItemsRes] = await Promise.all([
       supabase
         .from("sales")
         .select("*, customers(name,email,phone)")
@@ -123,6 +159,8 @@ function AdminPage() {
       supabase.from("customers").select("*").order("name", { ascending: true }),
       supabase.from("products").select("*").order("name"),
       supabase.from("product_variants").select("*").order("price_cents"),
+      supabase.from("orders").select("*").order("created_at", { ascending: false }),
+      supabase.from("order_items").select("*"),
     ]);
     if (salesRes.error) setError(salesRes.error.message);
     if (custRes.error) setError(custRes.error.message);
@@ -130,6 +168,8 @@ function AdminPage() {
     setCustomers((custRes.data as Customer[]) ?? []);
     setProducts((prodRes.data as Product[]) ?? []);
     setProductVariants((varRes.data as ProductVariant[]) ?? []);
+    setOrders((ordersRes.data as OrderRow[]) ?? []);
+    setOrderItems((orderItemsRes.data as OrderItemRow[]) ?? []);
     setLoading(false);
   };
 
@@ -164,6 +204,7 @@ function AdminPage() {
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList>
             <TabsTrigger value="vendas">Vendas</TabsTrigger>
+            <TabsTrigger value="pedidos">Pedidos</TabsTrigger>
             <TabsTrigger value="clientes">Clientes</TabsTrigger>
             <TabsTrigger value="remarketing">Remarketing</TabsTrigger>
             <TabsTrigger value="produtos">Produtos</TabsTrigger>
@@ -173,6 +214,15 @@ function AdminPage() {
             <SalesTab
               sales={sales}
               customers={customers}
+              loading={loading}
+              onChanged={loadAll}
+            />
+          </TabsContent>
+
+          <TabsContent value="pedidos" className="mt-6">
+            <OrdersTab
+              orders={orders}
+              items={orderItems}
               loading={loading}
               onChanged={loadAll}
             />
@@ -1597,6 +1647,233 @@ function PriceEditor({
       />
       {saving && <Loader2 className="h-3.5 w-3.5 animate-spin text-ink/50" />}
       {showCheck && !saving && <span className="text-green-600 text-xs">✓</span>}
+    </div>
+  );
+}
+/* ========== PEDIDOS ========== */
+
+const ORDER_STATUSES = [
+  { value: "pending_payment", label: "Aguardando pagamento" },
+  { value: "paid", label: "Pago" },
+  { value: "preparing", label: "Preparando" },
+  { value: "shipped", label: "Enviado" },
+  { value: "delivered", label: "Entregue" },
+  { value: "canceled", label: "Cancelado" },
+];
+
+const statusLabel = (s: string) =>
+  ORDER_STATUSES.find((o) => o.value === s)?.label ?? s;
+
+const statusBadgeClass = (s: string) => {
+  switch (s) {
+    case "pending_payment":
+      return "bg-amber-100 text-amber-900 border-amber-300";
+    case "paid":
+      return "bg-emerald-100 text-emerald-900 border-emerald-300";
+    case "preparing":
+      return "bg-blue-100 text-blue-900 border-blue-300";
+    case "shipped":
+      return "bg-indigo-100 text-indigo-900 border-indigo-300";
+    case "delivered":
+      return "bg-green-100 text-green-900 border-green-300";
+    case "canceled":
+      return "bg-red-100 text-red-900 border-red-300";
+    default:
+      return "bg-ink/10 text-ink border-ink/20";
+  }
+};
+
+function OrdersTab({
+  orders,
+  items,
+  loading,
+  onChanged,
+}: {
+  orders: OrderRow[];
+  items: OrderItemRow[];
+  loading: boolean;
+  onChanged: () => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  const itemsByOrder = useMemo(() => {
+    const map = new Map<string, OrderItemRow[]>();
+    for (const it of items) {
+      const arr = map.get(it.order_id) ?? [];
+      arr.push(it);
+      map.set(it.order_id, arr);
+    }
+    return map;
+  }, [items]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (filterStatus !== "all" && o.status !== filterStatus) return false;
+      if (!q) return true;
+      return (
+        o.id.toLowerCase().includes(q) ||
+        o.ship_full_name?.toLowerCase().includes(q) ||
+        o.ship_phone?.toLowerCase().includes(q) ||
+        o.ship_city?.toLowerCase().includes(q)
+      );
+    });
+  }, [orders, search, filterStatus]);
+
+  const updateStatus = async (id: string, status: string) => {
+    setUpdatingId(id);
+    const { error } = await supabase
+      .from("orders")
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq("id", id);
+    setUpdatingId(null);
+    if (error) {
+      alert("Erro ao atualizar: " + error.message);
+      return;
+    }
+    onChanged();
+  };
+
+  const markPaid = (id: string) => updateStatus(id, "paid");
+
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2 text-ink/60">
+        <Loader2 className="h-4 w-4 animate-spin" /> Carregando pedidos…
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="relative w-full md:max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/50" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar por #pedido, cliente, cidade"
+            className="pl-9"
+          />
+        </div>
+        <select
+          value={filterStatus}
+          onChange={(e) => setFilterStatus(e.target.value)}
+          className="rounded-md border border-ink/20 bg-white px-3 py-2 text-sm"
+        >
+          <option value="all">Todos os status</option>
+          {ORDER_STATUSES.map((s) => (
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {filtered.length === 0 ? (
+        <Card>
+          <CardContent className="py-10 text-center text-sm text-ink/60">
+            Nenhum pedido encontrado.
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((o) => {
+            const orderItems = itemsByOrder.get(o.id) ?? [];
+            const shortId = o.id.slice(0, 8).toUpperCase();
+            return (
+              <Card key={o.id}>
+                <CardContent className="p-5">
+                  <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-sm font-semibold">
+                          #{shortId}
+                        </span>
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusBadgeClass(o.status)}`}
+                        >
+                          {statusLabel(o.status)}
+                        </span>
+                        <span className="text-xs text-ink/60">
+                          {new Date(o.created_at).toLocaleString("pt-BR")}
+                        </span>
+                      </div>
+                      <div className="text-sm">
+                        <p className="font-medium">
+                          {o.ship_full_name ?? "—"}
+                        </p>
+                        <p className="text-ink/70">
+                          {o.ship_phone ?? "—"}
+                          {o.ship_city && ` · ${o.ship_city}/${o.ship_state}`}
+                        </p>
+                        <p className="text-ink/60 text-xs mt-1">
+                          {o.shipping_method === "pickup"
+                            ? "Retirada no Faria Lima Plaza"
+                            : "Entrega a combinar"}
+                          {" · "}
+                          {o.payment_method === "pix" ? "PIX" : (o.payment_method ?? "—")}
+                        </p>
+                      </div>
+                      <ul className="text-sm text-ink/80">
+                        {orderItems.map((it) => (
+                          <li key={it.id}>
+                            {it.quantity}× {it.product_name} — {it.variant_label}
+                            {" · "}
+                            <span className="text-ink/60">{brl(it.subtotal_cents / 100)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="flex flex-col items-stretch gap-2 md:items-end">
+                      <p className="text-lg font-semibold">
+                        {brl(o.total_cents / 100)}
+                      </p>
+                      {o.status === "pending_payment" && (
+                        <Button
+                          size="sm"
+                          className="gap-2 bg-emerald-600 hover:bg-emerald-700"
+                          onClick={() => markPaid(o.id)}
+                          disabled={updatingId === o.id}
+                        >
+                          {updatingId === o.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : null}
+                          Marcar como pago
+                        </Button>
+                      )}
+                      <select
+                        value={o.status}
+                        disabled={updatingId === o.id}
+                        onChange={(e) => updateStatus(o.id, e.target.value)}
+                        className="rounded-md border border-ink/20 bg-white px-2 py-1.5 text-xs"
+                      >
+                        {ORDER_STATUSES.map((s) => (
+                          <option key={s.value} value={s.value}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </select>
+                      {o.ship_phone && (
+                        <a
+                          href={`https://wa.me/55${o.ship_phone.replace(/\D/g, "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-ember hover:underline"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
