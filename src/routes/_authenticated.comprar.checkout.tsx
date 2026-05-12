@@ -364,7 +364,7 @@ Já vou fazer o PIX!`;
             <img
               src="/pix-qr.png"
               alt="QR Code PIX"
-              className="h-64 w-64 rounded-2xl border border-border bg-white object-contain p-3 shadow-soft"
+              className="h-72 w-72 rounded-2xl border border-border bg-white object-contain shadow-soft"
             />
           </div>
 
