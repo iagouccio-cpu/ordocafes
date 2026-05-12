@@ -97,6 +97,40 @@ interface Sale {
 const brl = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
+interface OrderRow {
+  id: string;
+  user_id: string;
+  status: string;
+  subtotal_cents: number;
+  shipping_cents: number;
+  total_cents: number;
+  shipping_method: string;
+  shipping_service: string | null;
+  tracking_code: string | null;
+  ship_full_name: string | null;
+  ship_phone: string | null;
+  ship_zip: string | null;
+  ship_street: string | null;
+  ship_number: string | null;
+  ship_complement: string | null;
+  ship_neighborhood: string | null;
+  ship_city: string | null;
+  ship_state: string | null;
+  payment_method: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+interface OrderItemRow {
+  id: string;
+  order_id: string;
+  product_name: string;
+  variant_label: string;
+  unit_price_cents: number;
+  quantity: number;
+  subtotal_cents: number;
+}
+
 const fmtDate = (d: string) => {
   const [y, m, day] = d.split("-");
   return `${day}/${m}/${y}`;
