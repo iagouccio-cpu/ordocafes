@@ -18,6 +18,27 @@ export const Route = createFileRoute("/blog_/preparo")({
           "Os quatro pilares da extração: água, moagem, proporção e tempo.",
       },
       { property: "og:image", content: preparoImg },
+      { property: "og:type", content: "article" },
+      { property: "og:url", content: "https://ordocafes.com.br/blog/preparo" },
+    ],
+    links: [{ rel: "canonical", href: "https://ordocafes.com.br/blog/preparo" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Article",
+          headline: "Como preparar um bom café em casa",
+          image: [`https://ordocafes.com.br${preparoImg}`],
+          datePublished: "2026-04-26",
+          author: { "@type": "Organization", name: "Ordo Cafés Especiais" },
+          publisher: {
+            "@type": "Organization",
+            name: "Ordo Cafés Especiais",
+            logo: { "@type": "ImageObject", url: "https://ordocafes.com.br/favicon.png" },
+          },
+        }),
+      },
     ],
   }),
   component: PreparoPost,
