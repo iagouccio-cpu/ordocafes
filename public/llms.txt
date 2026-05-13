@@ -1,0 +1,15 @@
+# Ordo Cafés Especiais
+
+> Cafés especiais brasileiros de altitude, torrados artesanalmente em Curitiba. Marketplace, assinatura mensal e blog.
+
+## Pages
+
+- [Início](/): Marca, propostas e destaques.
+- [Comprar](/produtos): Compra dos cafés Amber, Bloom e Drip.
+- [Assinatura Amber](/assinatura): Plano semanal recorrente, mensal ou anual.
+- [Blog](/blog): Histórias, métodos e curadoria de cafés especiais.
+
+## Optional
+
+- [Como preparar café em casa](/blog/preparo): Guia de extração.
+- [Como conservar seu café](/blog/conservacao): Armazenamento e frescor.

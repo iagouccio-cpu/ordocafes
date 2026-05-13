@@ -18,6 +18,27 @@ export const Route = createFileRoute("/blog_/conservacao")({
           "Frescor é tudo. Saiba como armazenar seu café especial e por quanto tempo ele se mantém no auge.",
       },
       { property: "og:image", content: conservacaoImg },
+      { property: "og:type", content: "article" },
+      { property: "og:url", content: "https://ordocafes.com.br/blog/conservacao" },
+    ],
+    links: [{ rel: "canonical", href: "https://ordocafes.com.br/blog/conservacao" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Article",
+          headline: "Como conservar seu café em casa",
+          image: [`https://ordocafes.com.br${conservacaoImg}`],
+          datePublished: "2026-04-19",
+          author: { "@type": "Organization", name: "Ordo Cafés Especiais" },
+          publisher: {
+            "@type": "Organization",
+            name: "Ordo Cafés Especiais",
+            logo: { "@type": "ImageObject", url: "https://ordocafes.com.br/favicon.png" },
+          },
+        }),
+      },
     ],
   }),
   component: ConservacaoPost,

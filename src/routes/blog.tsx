@@ -21,7 +21,9 @@ export const Route = createFileRoute("/blog")({
         property: "og:description",
         content: "Histórias, métodos e curadoria por trás de cada xícara Ordo.",
       },
+      { property: "og:url", content: "https://ordocafes.com.br/blog" },
     ],
+    links: [{ rel: "canonical", href: "https://ordocafes.com.br/blog" }],
   }),
   component: BlogPage,
 });

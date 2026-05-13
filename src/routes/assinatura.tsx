@@ -10,6 +10,43 @@ export const Route = createFileRoute("/assinatura")({
       { name: "description", content: "Assine o Amber: um café especial por semana, em casa. Mensal R$189 ou anual R$179/mês." },
       { property: "og:title", content: "Assinatura Amber — Ordo Cafés" },
       { property: "og:description", content: "Receba o Amber toda semana. Mensal R$189 ou anual R$179/mês." },
+      { property: "og:url", content: "https://ordocafes.com.br/assinatura" },
+    ],
+    links: [{ rel: "canonical", href: "https://ordocafes.com.br/assinatura" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: [
+            {
+              "@type": "Question",
+              name: "O que vem na assinatura Amber?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "Um pacote do café Amber por semana (4 pacotes por mês), com frete grátis recorrente.",
+              },
+            },
+            {
+              "@type": "Question",
+              name: "Posso pausar ou cancelar?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "Sim. Você pode pausar ou cancelar a assinatura a qualquer momento, sem multa.",
+              },
+            },
+            {
+              "@type": "Question",
+              name: "Quanto custa?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "Plano mensal por R$189/mês ou plano anual por R$179/mês (R$2.148/ano), com economia de R$120 no anual.",
+              },
+            },
+          ],
+        }),
+      },
     ],
   }),
   component: AssinaturaPage,
