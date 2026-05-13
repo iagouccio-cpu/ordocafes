@@ -14,7 +14,11 @@ export const Route = createFileRoute("/cadastro")({
     meta: [
       { title: "Criar conta — Ordo Cafés" },
       { name: "description", content: "Crie sua conta Ordo para assinar o Amber." },
+      { property: "og:title", content: "Criar conta — Ordo Cafés" },
+      { property: "og:description", content: "Crie sua conta Ordo para assinar o Amber." },
+      { property: "og:url", content: "https://ordocafes.com.br/cadastro" },
     ],
+    links: [{ rel: "canonical", href: "https://ordocafes.com.br/cadastro" }],
   }),
   component: SignupPage,
 });
