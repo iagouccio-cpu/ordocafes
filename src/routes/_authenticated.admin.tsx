@@ -1323,6 +1323,16 @@ function ProductsTab({
     onChanged();
   };
 
+  const updateVariantWeight = async (id: string, weight: number) => {
+    await supabase.from("product_variants").update({ weight_grams: weight }).eq("id", id);
+    onChanged();
+  };
+
+  const updateVariantGrind = async (id: string, grind: "moido" | "graos" | null) => {
+    await supabase.from("product_variants").update({ grind }).eq("id", id);
+    onChanged();
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
@@ -1417,9 +1427,22 @@ function ProductsTab({
                       <TableBody>
                         {variantsByProduct(p.id).map((v) => (
                           <TableRow key={v.id}>
-                            <TableCell>{v.grind === "moido" ? "Moído" : v.grind === "graos" ? "Grãos" : "Padrão"}</TableCell>
+                            <TableCell>
+                              <select
+                                value={v.grind ?? ""}
+                                onChange={(e) => updateVariantGrind(v.id, (e.target.value || null) as "moido" | "graos" | null)}
+                                className="h-8 rounded-md border border-input bg-transparent px-2 text-sm"
+                              >
+                                <option value="">Padrão</option>
+                                <option value="moido">Moído</option>
+                                <option value="graos">Grãos</option>
+                              </select>
+                            </TableCell>
                             <TableCell className="text-right">
-                              {v.weight_grams ? `${v.weight_grams}g` : "—"}
+                              <WeightEditor
+                                weightGrams={v.weight_grams ?? 0}
+                                onSave={(w) => updateVariantWeight(v.id, w)}
+                              />
                             </TableCell>
                             <TableCell className="text-right">
                               <PriceEditor
@@ -1598,6 +1621,56 @@ function VariantForm({
 
 const brlCents = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+function WeightEditor({
+  weightGrams,
+  onSave,
+}: {
+  weightGrams: number;
+  onSave: (g: number) => Promise<void> | void;
+}) {
+  const initial = weightGrams ? String(weightGrams) : "";
+  const [value, setValue] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [savedAt, setSavedAt] = useState(0);
+
+  useEffect(() => { setValue(initial); }, [initial]);
+
+  const commit = async () => {
+    const parsed = parseInt(value, 10);
+    if (isNaN(parsed) || parsed <= 0) { setValue(initial); return; }
+    if (parsed === weightGrams) return;
+    setSaving(true);
+    try {
+      await onSave(parsed);
+      setSavedAt(Date.now());
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const showCheck = savedAt > 0 && Date.now() - savedAt < 2000;
+
+  return (
+    <div className="flex items-center justify-end gap-1.5">
+      <Input
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+          if (e.key === "Escape") setValue(initial);
+        }}
+        disabled={saving}
+        inputMode="numeric"
+        className="h-8 w-20 text-right text-sm"
+      />
+      <span className="text-xs text-ink/50">g</span>
+      {saving && <Loader2 className="h-3.5 w-3.5 animate-spin text-ink/50" />}
+      {showCheck && !saving && <span className="text-green-600 text-xs">✓</span>}
+    </div>
+  );
+}
 
 function PriceEditor({
   priceCents,
