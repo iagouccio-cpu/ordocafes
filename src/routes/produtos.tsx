@@ -13,7 +13,15 @@ export const Route = createFileRoute("/produtos")({
         content:
           "Compre os cafés especiais Ordo: Amber, Bloom e Drip. Entrega para todo o Brasil ou retirada no Faria Lima Plaza.",
       },
+      { property: "og:title", content: "Comprar cafés Ordo — Amber, Bloom e Drip" },
+      {
+        property: "og:description",
+        content:
+          "Compre os cafés especiais Ordo: Amber, Bloom e Drip. Entrega para todo o Brasil ou retirada no Faria Lima Plaza.",
+      },
+      { property: "og:url", content: "https://ordocafes.com.br/produtos" },
     ],
+    links: [{ rel: "canonical", href: "https://ordocafes.com.br/produtos" }],
   }),
   component: MarketplacePage,
 });
