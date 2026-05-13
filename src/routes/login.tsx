@@ -14,7 +14,11 @@ export const Route = createFileRoute("/login")({
     meta: [
       { title: "Entrar — Ordo Cafés" },
       { name: "description", content: "Acesse sua conta Ordo para gerenciar sua assinatura." },
+      { property: "og:title", content: "Entrar — Ordo Cafés" },
+      { property: "og:description", content: "Acesse sua conta Ordo para gerenciar sua assinatura." },
+      { property: "og:url", content: "https://ordocafes.com.br/login" },
     ],
+    links: [{ rel: "canonical", href: "https://ordocafes.com.br/login" }],
   }),
   component: LoginPage,
 });
