@@ -1622,6 +1622,56 @@ function VariantForm({
 const brlCents = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
+function WeightEditor({
+  weightGrams,
+  onSave,
+}: {
+  weightGrams: number;
+  onSave: (g: number) => Promise<void> | void;
+}) {
+  const initial = weightGrams ? String(weightGrams) : "";
+  const [value, setValue] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [savedAt, setSavedAt] = useState(0);
+
+  useEffect(() => { setValue(initial); }, [initial]);
+
+  const commit = async () => {
+    const parsed = parseInt(value, 10);
+    if (isNaN(parsed) || parsed <= 0) { setValue(initial); return; }
+    if (parsed === weightGrams) return;
+    setSaving(true);
+    try {
+      await onSave(parsed);
+      setSavedAt(Date.now());
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const showCheck = savedAt > 0 && Date.now() - savedAt < 2000;
+
+  return (
+    <div className="flex items-center justify-end gap-1.5">
+      <Input
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+          if (e.key === "Escape") setValue(initial);
+        }}
+        disabled={saving}
+        inputMode="numeric"
+        className="h-8 w-20 text-right text-sm"
+      />
+      <span className="text-xs text-ink/50">g</span>
+      {saving && <Loader2 className="h-3.5 w-3.5 animate-spin text-ink/50" />}
+      {showCheck && !saving && <span className="text-green-600 text-xs">✓</span>}
+    </div>
+  );
+}
+
 function PriceEditor({
   priceCents,
   onSave,
