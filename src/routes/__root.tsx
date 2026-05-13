@@ -34,18 +34,52 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "sitezim da ordo" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "sitezim da ordo" },
+      { title: "Ordo Cafés Especiais" },
+      {
+        name: "description",
+        content:
+          "Cafés especiais brasileiros de altitude, torrados artesanalmente em Curitiba. Marketplace, assinatura semanal e blog sobre métodos e origens.",
+      },
+      { name: "author", content: "Ordo Cafés Especiais" },
+      { property: "og:site_name", content: "Ordo Cafés Especiais" },
+      { property: "og:title", content: "Ordo Cafés Especiais" },
+      {
+        property: "og:description",
+        content:
+          "Cafés especiais brasileiros de altitude, torrados artesanalmente. Marketplace, assinatura semanal e blog.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
-      { name: "twitter:title", content: "Lovable App" },
-      { name: "twitter:description", content: "sitezim da ordo" },
+      { name: "twitter:title", content: "Ordo Cafés Especiais" },
+      {
+        name: "twitter:description",
+        content:
+          "Cafés especiais brasileiros de altitude, torrados artesanalmente.",
+      },
       { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/1CYjb7k7veU4X0mPps4mhZeTHY32/social-images/social-1776645073396-marca_ordo-10.webp" },
       { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/1CYjb7k7veU4X0mPps4mhZeTHY32/social-images/social-1776645073396-marca_ordo-10.webp" },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "Ordo Cafés Especiais",
+          url: "https://ordocafes.com.br",
+          logo: "https://ordocafes.com.br/favicon.png",
+          sameAs: ["https://instagram.com/ordocafes"],
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "Ordo Cafés Especiais",
+          url: "https://ordocafes.com.br",
+        }),
+      },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },

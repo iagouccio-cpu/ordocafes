@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ProdutosRouteImport } from './routes/produtos'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as CadastroRouteImport } from './routes/cadastro'
@@ -24,6 +25,11 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated.
 import { Route as AuthenticatedComprarCheckoutRouteImport } from './routes/_authenticated.comprar.checkout'
 import { Route as AuthenticatedAssinaturaCheckoutRouteImport } from './routes/_authenticated.assinatura.checkout'
 
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProdutosRoute = ProdutosRouteImport.update({
   id: '/produtos',
   path: '/produtos',
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/cadastro': typeof CadastroRoute
   '/login': typeof LoginRoute
   '/produtos': typeof ProdutosRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/cadastro': typeof CadastroRoute
   '/login': typeof LoginRoute
   '/produtos': typeof ProdutosRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
@@ -135,6 +143,7 @@ export interface FileRoutesById {
   '/cadastro': typeof CadastroRoute
   '/login': typeof LoginRoute
   '/produtos': typeof ProdutosRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
@@ -152,6 +161,7 @@ export interface FileRouteTypes {
     | '/cadastro'
     | '/login'
     | '/produtos'
+    | '/sitemap.xml'
     | '/admin'
     | '/minha-conta'
     | '/assinatura/sucesso'
@@ -167,6 +177,7 @@ export interface FileRouteTypes {
     | '/cadastro'
     | '/login'
     | '/produtos'
+    | '/sitemap.xml'
     | '/admin'
     | '/minha-conta'
     | '/assinatura/sucesso'
@@ -183,6 +194,7 @@ export interface FileRouteTypes {
     | '/cadastro'
     | '/login'
     | '/produtos'
+    | '/sitemap.xml'
     | '/_authenticated/admin'
     | '/_authenticated/minha-conta'
     | '/assinatura/sucesso'
@@ -200,12 +212,20 @@ export interface RootRouteChildren {
   CadastroRoute: typeof CadastroRoute
   LoginRoute: typeof LoginRoute
   ProdutosRoute: typeof ProdutosRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   BlogConservacaoRoute: typeof BlogConservacaoRoute
   BlogPreparoRoute: typeof BlogPreparoRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/produtos': {
       id: '/produtos'
       path: '/produtos'
@@ -345,6 +365,7 @@ const rootRouteChildren: RootRouteChildren = {
   CadastroRoute: CadastroRoute,
   LoginRoute: LoginRoute,
   ProdutosRoute: ProdutosRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   BlogConservacaoRoute: BlogConservacaoRoute,
   BlogPreparoRoute: BlogPreparoRoute,
 }
