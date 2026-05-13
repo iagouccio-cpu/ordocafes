@@ -6,7 +6,7 @@ import trioImg from "@/assets/ordo-trio.jpg";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Ordo Cafés Especiais — Cafés brasileiros torrados com precisão" },
+      { title: "Ordo Cafés Especiais — torra brasileira de precisão" },
       {
         name: "description",
         content:
@@ -17,7 +17,9 @@ export const Route = createFileRoute("/")({
         property: "og:description",
         content: "Marketplace, assinatura e conteúdo sobre cafés especiais.",
       },
+      { property: "og:url", content: "https://ordocafes.com.br/" },
     ],
+    links: [{ rel: "canonical", href: "https://ordocafes.com.br/" }],
   }),
   component: HomePage,
 });
