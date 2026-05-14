@@ -144,6 +144,17 @@ function ComprarCheckoutPage() {
           shipping_service: shipping === "retirada" ? "Retirada — Faria Lima Plaza" : "Entrega (a combinar)",
           subtotal_cents: totalCents,
           total_cents: orderTotalCents,
+          payment_method: "pix",
+          ship_full_name: profile.full_name,
+          ship_phone: profile.phone,
+          ship_cpf: profile.cpf,
+          ship_zip: profile.zip_code,
+          ship_street: profile.street,
+          ship_number: profile.number,
+          ship_complement: profile.complement || null,
+          ship_neighborhood: profile.neighborhood,
+          ship_city: profile.city,
+          ship_state: profile.state,
         })
         .select("id")
         .single();
