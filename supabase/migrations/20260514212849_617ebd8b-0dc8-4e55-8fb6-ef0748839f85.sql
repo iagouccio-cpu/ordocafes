@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.sync_order_to_sales() FROM PUBLIC, anon, authenticated;
