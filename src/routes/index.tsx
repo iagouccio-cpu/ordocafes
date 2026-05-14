@@ -30,7 +30,7 @@ const directions = [
     icon: ShoppingBag,
     eyebrow: "01",
     title: "Marketplace",
-    description: "Compre Amber e Bloom direto da Ordo, com frete grátis em Curitiba.",
+    description: "Compre Amber e Bloom direto da Ordo, com frete grátis em São Paulo.",
     cta: "Ver cafés",
   },
   {
