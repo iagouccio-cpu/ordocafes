@@ -30,7 +30,7 @@ const directions = [
     icon: ShoppingBag,
     eyebrow: "01",
     title: "Marketplace",
-    description: "Compre Amber e Bloom direto no Mercado Livre, com frete grátis.",
+    description: "Compre Amber e Bloom direto da Ordo, com frete grátis em Curitiba.",
     cta: "Ver cafés",
   },
   {
@@ -143,7 +143,7 @@ function HomePage() {
           <div className="relative overflow-hidden rounded-2xl shadow-soft">
             <img
               src={trioImg}
-              alt="Embalagens dos cafés especiais Ordo: Barrel, Amber e Bold sobre mesa de madeira"
+              alt="Embalagens dos cafés especiais Ordo: Amber e Bloom sobre mesa de madeira"
               width={1920}
               height={1280}
               loading="lazy"
@@ -155,21 +155,19 @@ function HomePage() {
               A linha Ordo
             </p>
             <h2 className="mt-4 font-display text-4xl font-black text-foreground md:text-5xl">
-              Três rótulos. <br />
-              Três personalidades.
+              Dois rótulos. <br />
+              Duas personalidades.
             </h2>
             <p className="mt-6 text-base leading-relaxed text-muted-foreground">
               Da delicadeza frutada do <strong className="text-foreground">Bloom</strong>{" "}
-              à intensidade torrefata do <strong className="text-foreground">Bold</strong>,
-              passando pelo equilíbrio do <strong className="text-foreground">Amber</strong>:
+              ao equilíbrio do <strong className="text-foreground">Amber</strong>:
               cada café é cultivado acima de 900m em fazendas selecionadas no Brasil.
             </p>
 
-            <dl className="mt-10 grid grid-cols-3 gap-5">
+            <dl className="mt-10 grid grid-cols-2 gap-5">
               {[
                 { name: "Amber", note: "Caramelo, chocolate e castanha" },
                 { name: "Bloom", note: "Frutado e cítrico" },
-                { name: "Barrel", note: "Whisky amadeirado" },
               ].map((c) => (
                 <div key={c.name} className="rounded-xl border border-border bg-card p-4">
                   <dt className="font-display text-lg font-bold text-foreground">{c.name}</dt>
