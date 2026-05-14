@@ -3,7 +3,6 @@ import { ArrowRight } from "lucide-react";
 import coverImg from "@/assets/blog-cover.jpg";
 import pourImg from "@/assets/blog-pourover.jpg";
 import farmImg from "@/assets/blog-farm.jpg";
-import barrelImg from "@/assets/blog-barrel.jpg";
 import preparoImg from "@/assets/blog-preparo.jpg";
 import conservacaoImg from "@/assets/blog-conservacao.jpg";
 
@@ -76,15 +75,6 @@ const posts = [
     date: "28 Mar 2026",
     read: "5 min",
     cover: farmImg,
-  },
-  {
-    title: "Barrel: a alquimia do café envelhecido em barril",
-    excerpt:
-      "Como o Barrel reflete fielmente o barril em que é maturado — whisky, rum ou vinho — sem perder identidade.",
-    category: "Torra",
-    date: "20 Mar 2026",
-    read: "7 min",
-    cover: barrelImg,
   },
 ];
 
