@@ -384,13 +384,13 @@ Já vou fazer o PIX!`;
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                 Chave PIX (CNPJ)
               </p>
-              <div className="mt-2 flex items-center gap-3">
-                <p className="flex-1 font-mono text-lg font-semibold text-foreground">
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <p className="flex-1 min-w-0 break-all font-mono text-lg font-semibold text-foreground">
                   {PIX_KEY_FORMATTED}
                 </p>
                 <button
                   onClick={copyKey}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:border-ember hover:text-ember transition-colors"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:border-ember hover:text-ember transition-colors"
                 >
                   {copied ? (
                     <><CheckCheck className="h-3.5 w-3.5 text-green-600" /> Copiado!</>
