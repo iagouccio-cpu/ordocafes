@@ -41,6 +41,7 @@ export const Route = createRootRoute({
           "Cafés especiais brasileiros de altitude, torrados artesanalmente em Curitiba. Marketplace, assinatura semanal e blog sobre métodos e origens.",
       },
       { name: "author", content: "Ordo Cafés Especiais" },
+      { name: "google-site-verification", content: "PJ8vDDS8k2VygofCbd7b7QmatP7YGFcM2xFPz_s1-3Y" },
       { property: "og:site_name", content: "Ordo Cafés Especiais" },
       { property: "og:title", content: "Ordo Cafés Especiais" },
       {
