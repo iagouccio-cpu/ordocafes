@@ -117,10 +117,11 @@ function LoginPage() {
 
         <form onSubmit={handleEmailLogin} className="space-y-4">
           <div>
-            <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Email</label>
+            <label htmlFor="login-email" className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Email</label>
             <div className="mt-2 flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5">
               <Mail className="h-4 w-4 text-muted-foreground" />
               <input
+                id="login-email"
                 type="email"
                 required
                 autoComplete="email"
@@ -132,10 +133,11 @@ function LoginPage() {
             </div>
           </div>
           <div>
-            <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Senha</label>
+            <label htmlFor="login-password" className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Senha</label>
             <div className="mt-2 flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5">
               <Lock className="h-4 w-4 text-muted-foreground" />
               <input
+                id="login-password"
                 type="password"
                 required
                 autoComplete="current-password"
