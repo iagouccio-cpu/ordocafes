@@ -210,9 +210,9 @@ function ProductCard({ product, variants }: { product: Product; variants: Varian
           </span>
         )}
         <div className="absolute inset-x-6 bottom-6">
-          <p className="font-display text-6xl font-black leading-none text-cream drop-shadow-lg">
+          <h2 className="font-display text-6xl font-black leading-none text-cream drop-shadow-lg">
             {product.name}
-          </p>
+          </h2>
           <p className="mt-1.5 text-sm font-medium text-cream/85">{style.notes}</p>
         </div>
       </div>
