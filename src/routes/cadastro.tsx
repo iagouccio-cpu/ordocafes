@@ -101,10 +101,11 @@ function SignupPage() {
 
         <form onSubmit={handleSignup} className="space-y-4">
           <div>
-            <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Nome completo</label>
+            <label htmlFor="signup-fullname" className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Nome completo</label>
             <div className="mt-2 flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5">
               <User className="h-4 w-4 text-muted-foreground" />
               <input
+                id="signup-fullname"
                 type="text"
                 required
                 value={fullName}
@@ -115,10 +116,11 @@ function SignupPage() {
             </div>
           </div>
           <div>
-            <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Email</label>
+            <label htmlFor="signup-email" className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Email</label>
             <div className="mt-2 flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5">
               <Mail className="h-4 w-4 text-muted-foreground" />
               <input
+                id="signup-email"
                 type="email"
                 required
                 autoComplete="email"
@@ -130,10 +132,11 @@ function SignupPage() {
             </div>
           </div>
           <div>
-            <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Senha (mín. 6)</label>
+            <label htmlFor="signup-password" className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Senha (mín. 6)</label>
             <div className="mt-2 flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5">
               <Lock className="h-4 w-4 text-muted-foreground" />
               <input
+                id="signup-password"
                 type="password"
                 required
                 minLength={6}
