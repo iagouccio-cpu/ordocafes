@@ -6,7 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const ORIGIN_ZIP = "01310-100"; // Faria Lima Plaza, Pinheiros SP
+const ORIGIN_ZIP = "05421-000"; // Pinheiros, SP
 const MELHOR_ENVIO_BASE_SANDBOX = "https://sandbox.melhorenvio.com.br";
 const MELHOR_ENVIO_BASE_PROD = "https://melhorenvio.com.br";
 
@@ -34,7 +34,12 @@ serve(async (req) => {
       });
     }
 
-    const token = Deno.env.get("MELHOR_ENVIO_TOKEN");
+    // Accept both sandbox-specific and generic secret names
+    const sandboxToken = Deno.env.get("Melhor_envio_sandbox") ?? Deno.env.get("MELHOR_ENVIO_SANDBOX_TOKEN");
+    const prodToken = Deno.env.get("MELHOR_ENVIO_TOKEN");
+    // Default to sandbox unless explicitly set to production
+    const useProd = Deno.env.get("MELHOR_ENVIO_ENV") === "production";
+    const token = useProd ? prodToken : (sandboxToken ?? prodToken);
     if (!token) {
       return new Response(JSON.stringify({ error: "Melhor Envio não configurado" }), {
         status: 500,
@@ -42,8 +47,7 @@ serve(async (req) => {
       });
     }
 
-    const isSandbox = Deno.env.get("MELHOR_ENVIO_SANDBOX") === "true";
-    const baseUrl = isSandbox ? MELHOR_ENVIO_BASE_SANDBOX : MELHOR_ENVIO_BASE_PROD;
+    const baseUrl = useProd ? MELHOR_ENVIO_BASE_PROD : MELHOR_ENVIO_BASE_SANDBOX;
 
     // Aggregate weight and compute dimensions
     const totalWeightKg = items.reduce(
@@ -52,26 +56,15 @@ serve(async (req) => {
     );
     const totalWeight = Math.max(totalWeightKg, 0.1);
 
-    // Build package list — one package per item
-    const packages = items.flatMap((it) =>
-      Array.from({ length: it.quantity }, () => ({
-        height: 5,
-        width: 12,
-        length: 17,
-        weight: Math.max(it.weight_grams / 1000, 0.1),
-      }))
-    );
-
     const body = {
       from: { postal_code: ORIGIN_ZIP.replace(/\D/g, "") },
       to: { postal_code: destZip },
       package: {
-        height: 10,
-        width: 20,
-        length: 25,
+        height: 7,
+        width: 12,
+        length: 20,
         weight: totalWeight,
       },
-      packages,
       options: {
         receipt: false,
         own_hand: false,
