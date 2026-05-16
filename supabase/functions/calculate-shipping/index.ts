@@ -78,7 +78,7 @@ serve(async (req) => {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
         Accept: "application/json",
-        "User-Agent": "Ordo Cafés Especiais (contato@ordocafes.com.br)",
+        "User-Agent": "Ordo Cafes (contato@ordocafes.com.br)",
       },
       body: JSON.stringify(body),
     });
