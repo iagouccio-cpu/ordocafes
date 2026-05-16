@@ -48,6 +48,7 @@ serve(async (req) => {
     }
 
     const baseUrl = useProd ? MELHOR_ENVIO_BASE_PROD : MELHOR_ENVIO_BASE_SANDBOX;
+    console.log("ME debug:", { baseUrl, tokenLen: token.length, tokenPrefix: token.slice(0, 8) });
 
     // Aggregate weight and compute dimensions
     const totalWeightKg = items.reduce(
