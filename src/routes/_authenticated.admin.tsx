@@ -1885,7 +1885,7 @@ function OrdersTab({
                         <p className="text-ink/60 text-xs mt-1">
                           {o.shipping_method === "pickup"
                             ? "Retirada no Faria Lima Plaza"
-                            : "Entrega a combinar"}
+                            : "Entrega — Valor fixo Brasil"}
                           {" · "}
                           {o.payment_method === "pix" ? "PIX" : (o.payment_method ?? "—")}
                         </p>
