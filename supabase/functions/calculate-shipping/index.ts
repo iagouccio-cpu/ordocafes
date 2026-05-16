@@ -81,12 +81,7 @@ serve(async (req) => {
 
     const res = await fetch(`${baseUrl}/api/v2/me/shipment/calculate`, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        "User-Agent": "Ordo Cafes (contato@ordocafes.com.br)",
-      },
+      headers: meHeaders,
       body: JSON.stringify(body),
     });
 
