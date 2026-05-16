@@ -141,7 +141,7 @@ function ComprarCheckoutPage() {
           status: "pending_payment",
           shipping_method: shipping === "retirada" ? "pickup" : "melhor_envio",
           shipping_cents: shippingCostCents,
-          shipping_service: shipping === "retirada" ? "Retirada — Faria Lima Plaza" : "Entrega (a combinar)",
+          shipping_service: shipping === "retirada" ? "Retirada — Faria Lima Plaza" : "Valor fixo para todo o Brasil. Entre em contato para combinar os detalhes.",
           subtotal_cents: totalCents,
           total_cents: orderTotalCents,
           payment_method: "pix",
@@ -332,9 +332,9 @@ Já vou fazer o PIX!`;
                   <QrCode className="h-4 w-4 text-muted-foreground shrink-0" />
                   <div className="flex-1">
                     <p className="text-sm font-semibold text-foreground">Entrega — Correios / Transportadora</p>
-                    <p className="text-xs text-muted-foreground">Valor calculado por nós e informado via WhatsApp</p>
+                    <p className="text-xs text-muted-foreground">Valor fixo para todo o Brasil. Entre em contato para combinar os detalhes.</p>
                   </div>
-                  <span className="text-sm font-bold text-muted-foreground">a combinar</span>
+                  <span className="text-sm font-bold text-muted-foreground">R$ 20,00</span>
                 </label>
               </div>
             </div>
