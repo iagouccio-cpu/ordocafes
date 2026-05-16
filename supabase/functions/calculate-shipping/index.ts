@@ -82,7 +82,21 @@ serve(async (req) => {
       body: JSON.stringify(body),
     });
 
-    const data = await res.json();
+    const rawText = await res.text();
+    let data: unknown;
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      console.error("Melhor Envio non-JSON response:", res.status, rawText.slice(0, 500));
+      return new Response(
+        JSON.stringify({
+          error: "Resposta inválida do Melhor Envio",
+          status: res.status,
+          preview: rawText.slice(0, 300),
+        }),
+        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
 
     if (!res.ok) {
       console.error("Melhor Envio error:", data);
