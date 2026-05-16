@@ -38,7 +38,7 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Cafés especiais brasileiros de altitude, torrados artesanalmente em Curitiba. Marketplace, assinatura semanal e blog sobre métodos e origens.",
+          "Cafés especiais brasileiros de altitude, torrados artesanalmente em Curitiba. Cafés, assinatura semanal e blog sobre métodos e origens.",
       },
       { name: "author", content: "Ordo Cafés Especiais" },
       { name: "google-site-verification", content: "PJ8vDDS8k2VygofCbd7b7QmatP7YGFcM2xFPz_s1-3Y" },
@@ -47,7 +47,7 @@ export const Route = createRootRoute({
       {
         property: "og:description",
         content:
-          "Cafés especiais brasileiros de altitude, torrados artesanalmente. Marketplace, assinatura semanal e blog.",
+          "Cafés especiais brasileiros de altitude, torrados artesanalmente. Cafés, assinatura semanal e blog.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

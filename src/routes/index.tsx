@@ -10,12 +10,12 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Compre Amber e Bloom no marketplace, assine seu café especial ou explore o blog Ordo. Cafés brasileiros de altitude, torrados artesanalmente.",
+          "Compre Amber e Bloom em Cafés, assine seu café especial ou explore o blog Ordo. Cafés brasileiros de altitude, torrados artesanalmente.",
       },
       { property: "og:title", content: "Ordo Cafés Especiais" },
       {
         property: "og:description",
-        content: "Marketplace, assinatura e conteúdo sobre cafés especiais.",
+        content: "Cafés, assinatura e conteúdo sobre cafés especiais.",
       },
       { property: "og:url", content: "https://ordocafes.com.br/" },
     ],
@@ -29,7 +29,7 @@ const directions = [
     to: "/produtos" as const,
     icon: ShoppingBag,
     eyebrow: "01",
-    title: "Marketplace",
+    title: "Cafés",
     description: "Compre Amber e Bloom direto da Ordo, com frete grátis em São Paulo.",
     cta: "Ver cafés",
   },
@@ -78,7 +78,7 @@ function HomePage() {
               <span className="block text-ember">do seu jeito.</span>
             </h1>
             <p className="mt-6 max-w-lg text-base leading-relaxed text-cream/80 md:text-lg">
-              Escolha como receber a Ordo: compre por unidade no marketplace,
+              Escolha como receber a Ordo: compre por unidade em Cafés,
               assine seu favorito ou mergulhe nas histórias do nosso blog.
             </p>
             <div className="mt-10 flex flex-wrap gap-3">
@@ -180,7 +180,7 @@ function HomePage() {
               to="/produtos"
               className="mt-10 inline-flex items-center gap-2 rounded-full bg-foreground px-7 py-3.5 text-sm font-semibold text-background transition-opacity hover:opacity-90"
             >
-              Ver no marketplace
+              Ver em Cafés
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
