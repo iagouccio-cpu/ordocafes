@@ -50,6 +50,17 @@ serve(async (req) => {
     const baseUrl = useProd ? MELHOR_ENVIO_BASE_PROD : MELHOR_ENVIO_BASE_SANDBOX;
     console.log("ME debug:", { baseUrl, tokenLen: token.length, tokenPrefix: token.slice(0, 8) });
 
+    // Probe /me to validate token + connectivity
+    const probe = await fetch(`${baseUrl}/api/v2/me`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+        "User-Agent": "Ordo Cafes (contato@ordocafes.com.br)",
+      },
+    });
+    const probeText = await probe.text();
+    console.log("ME /me probe:", probe.status, probeText.slice(0, 300));
+
     // Aggregate weight and compute dimensions
     const totalWeightKg = items.reduce(
       (sum, it) => sum + (it.weight_grams / 1000) * it.quantity,
