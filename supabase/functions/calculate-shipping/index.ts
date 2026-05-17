@@ -34,12 +34,11 @@ serve(async (req) => {
       });
     }
 
-    // Accept both sandbox-specific and generic secret names
-    const sandboxToken = Deno.env.get("Melhor_envio_sandbox") ?? Deno.env.get("MELHOR_ENVIO_SANDBOX_TOKEN");
     const prodToken = Deno.env.get("MELHOR_ENVIO_TOKEN");
-    // Default to sandbox unless explicitly set to production
-    const useProd = Deno.env.get("MELHOR_ENVIO_ENV") === "production";
-    const token = useProd ? prodToken : (sandboxToken ?? prodToken);
+    const sandboxToken = Deno.env.get("Melhor_envio_sandbox") ?? Deno.env.get("MELHOR_ENVIO_SANDBOX_TOKEN");
+    // Default to production (sandbox host blocks cloud IPs). Override with MELHOR_ENVIO_ENV=sandbox.
+    const useSandbox = Deno.env.get("MELHOR_ENVIO_ENV") === "sandbox";
+    const token = useSandbox ? (sandboxToken ?? prodToken) : (prodToken ?? sandboxToken);
     if (!token) {
       return new Response(JSON.stringify({ error: "Melhor Envio não configurado" }), {
         status: 500,
@@ -47,7 +46,7 @@ serve(async (req) => {
       });
     }
 
-    const baseUrl = useProd ? MELHOR_ENVIO_BASE_PROD : MELHOR_ENVIO_BASE_SANDBOX;
+    const baseUrl = useSandbox ? MELHOR_ENVIO_BASE_SANDBOX : MELHOR_ENVIO_BASE_PROD;
     console.log("ME debug:", { baseUrl, tokenLen: token.length, tokenPrefix: token.slice(0, 8) });
 
     const meHeaders = {
