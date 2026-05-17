@@ -54,7 +54,7 @@ serve(async (req) => {
       Authorization: `Bearer ${token}`,
       Accept: "application/json",
       "Content-Type": "application/json",
-      "User-Agent": "Mozilla/5.0 (compatible; OrdoCafes/1.0; +contato@ordocafes.com.br)",
+      "User-Agent": "Ordo Cafes (contato@ordocafes.com.br)",
     } as Record<string, string>;
 
     // Aggregate weight and compute dimensions
