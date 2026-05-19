@@ -59,6 +59,31 @@ const directions = [
 ];
 
 function HomePage() {
+  const [products, setProducts] = useState<ProductCardProduct[]>([]);
+  const [variants, setVariants] = useState<Record<string, ProductCardVariant[]>>({});
+  const [loadingProducts, setLoadingProducts] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      supabase.from("products").select("id, name, description, image_url").eq("active", true).order("name"),
+      supabase.from("product_variants").select("id, product_id, price_cents, weight_grams, grind").eq("active", true).order("price_cents"),
+    ]).then(([prodRes, varRes]) => {
+      if (!active) return;
+      const prods = (prodRes.data ?? []) as ProductCardProduct[];
+      const vars = (varRes.data ?? []) as (ProductCardVariant & { product_id: string })[];
+      const grouped: Record<string, ProductCardVariant[]> = {};
+      for (const v of vars) {
+        if (!grouped[v.product_id]) grouped[v.product_id] = [];
+        grouped[v.product_id].push(v);
+      }
+      setProducts(prods);
+      setVariants(grouped);
+      setLoadingProducts(false);
+    });
+    return () => { active = false; };
+  }, []);
+
   return (
     <>
       {/* HERO */}
