@@ -37,7 +37,8 @@ function ComprarCheckoutPage() {
   const { items, totalCents, clearCart } = useCart();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState<"address" | "pix">("address");
+  const [step, setStep] = useState<"shipping" | "address" | "pix">("shipping");
+  const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +60,7 @@ function ComprarCheckoutPage() {
   const [orderProfileSnapshot, setOrderProfileSnapshot] = useState<ProfileData | null>(null);
 
   useEffect(() => {
-    if (!loading && items.length === 0 && step === "address") {
+    if (!loading && items.length === 0 && step !== "pix") {
       navigate({ to: "/produtos" });
     }
   }, [items, loading, step]);
@@ -110,17 +111,22 @@ function ComprarCheckoutPage() {
     }
   };
 
-  const handleAddressSubmit = async (e: FormEvent) => {
+  const handleAddressSubmit = (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    const required: (keyof ProfileData)[] = [
-      "full_name", "cpf", "phone", "zip_code", "street", "number", "neighborhood", "city", "state",
-    ];
+    const required: (keyof ProfileData)[] = shipping === "entrega"
+      ? ["full_name", "cpf", "phone", "zip_code", "street", "number", "neighborhood", "city", "state"]
+      : ["full_name", "cpf", "phone"];
     const missing = required.filter((f) => !profile[f]?.trim());
     if (missing.length > 0) {
       setError("Preencha todos os campos obrigatórios.");
       return;
     }
+    setShowConfirm(true);
+  };
+
+  const confirmAndProceed = async () => {
+    setShowConfirm(false);
     setSaving(true);
 
     await supabase.from("profiles").upsert(
@@ -224,7 +230,7 @@ Já vou fazer o PIX!`;
     );
   }
 
-  if (items.length === 0 && step === "address") return null;
+  if (items.length === 0 && step !== "pix") return null;
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 md:py-20">
@@ -238,7 +244,7 @@ Já vou fazer o PIX!`;
       </div>
 
       {/* Order summary */}
-      {step === "address" && (
+      {step !== "pix" && (
         <section className="mb-6 rounded-2xl border border-border bg-card p-5 shadow-soft">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">Resumo</p>
           <ul className="mt-3 space-y-2">
@@ -258,20 +264,69 @@ Já vou fazer o PIX!`;
         </section>
       )}
 
-      {step === "address" ? (
+      {step === "shipping" ? (
         <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
-            Passo 1 de 2 · Endereço e entrega
+            Passo 1 de 3 · Forma de entrega
           </p>
           <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
-            Para onde enviamos?
+            Como você quer receber?
           </h2>
+
+          <div className="mt-8 space-y-2">
+            <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${shipping === "retirada" ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}>
+              <input type="radio" name="shipping" value="retirada" checked={shipping === "retirada"} onChange={() => setShipping("retirada")} className="accent-ember" />
+              <MapPin className="h-4 w-4 text-ember shrink-0" />
+              <div className="flex-1">
+                <p className="text-sm font-semibold text-foreground">Retirada grátis</p>
+                <p className="text-xs text-muted-foreground">Faria Lima Plaza — Pinheiros, SP</p>
+              </div>
+              <span className="text-sm font-bold text-ember">R$ 0,00</span>
+            </label>
+
+            <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${shipping === "entrega" ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}>
+              <input type="radio" name="shipping" value="entrega" checked={shipping === "entrega"} onChange={() => setShipping("entrega")} className="accent-ember" />
+              <QrCode className="h-4 w-4 text-muted-foreground shrink-0" />
+              <div className="flex-1">
+                <p className="text-sm font-semibold text-foreground">Entrega — Correios / Transportadora</p>
+                <p className="text-xs text-muted-foreground">Valor fixo para todo o Brasil. Entre em contato para combinar os detalhes.</p>
+              </div>
+              <span className="text-sm font-bold text-muted-foreground">R$ 20,00</span>
+            </label>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setStep("address")}
+            className="mt-8 inline-flex items-center gap-2 rounded-full bg-ember px-7 py-3.5 text-sm font-semibold text-ember-foreground hover:scale-[1.02]"
+          >
+            Continuar
+          </button>
+        </section>
+      ) : step === "address" ? (
+        <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
+            Passo 2 de 3 · {shipping === "entrega" ? "Endereço e contato" : "Seus dados de contato"}
+          </p>
+          <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
+            {shipping === "entrega" ? "Para onde enviamos?" : "Como te chamamos?"}
+          </h2>
+
+          <button
+            type="button"
+            onClick={() => setStep("shipping")}
+            className="mt-3 text-xs text-muted-foreground hover:text-ember"
+          >
+            ← Alterar forma de entrega
+          </button>
 
           <form onSubmit={handleAddressSubmit} className="mt-8 space-y-6">
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Nome completo" value={profile.full_name} onChange={(v) => setProfile({ ...profile, full_name: v })} required className="md:col-span-2" />
               <Field label="CPF" value={profile.cpf} onChange={(v) => setProfile({ ...profile, cpf: v })} placeholder="000.000.000-00" required />
               <Field label="Telefone (WhatsApp)" value={profile.phone} onChange={(v) => setProfile({ ...profile, phone: v })} placeholder="(11) 99999-9999" required />
+              {shipping === "entrega" && (
+              <>
               <div>
                 <label className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   CEP <span className="ml-1 text-ember">*</span>
@@ -309,34 +364,8 @@ Já vou fazer o PIX!`;
               <Field label="Bairro" value={profile.neighborhood} onChange={(v) => setProfile({ ...profile, neighborhood: v })} required />
               <Field label="Cidade" value={profile.city} onChange={(v) => setProfile({ ...profile, city: v })} required />
               <Field label="UF" value={profile.state} onChange={(v) => setProfile({ ...profile, state: v.toUpperCase().slice(0, 2) })} placeholder="SP" required />
-            </div>
-
-            {/* Shipping options */}
-            <div>
-              <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">
-                Forma de entrega
-              </p>
-              <div className="space-y-2">
-                <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${shipping === "retirada" ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}>
-                  <input type="radio" name="shipping" value="retirada" checked={shipping === "retirada"} onChange={() => setShipping("retirada")} className="accent-ember" />
-                  <MapPin className="h-4 w-4 text-ember shrink-0" />
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold text-foreground">Retirada grátis</p>
-                    <p className="text-xs text-muted-foreground">Faria Lima Plaza — Pinheiros, SP</p>
-                  </div>
-                  <span className="text-sm font-bold text-ember">R$ 0,00</span>
-                </label>
-
-                <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${shipping === "entrega" ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}>
-                  <input type="radio" name="shipping" value="entrega" checked={shipping === "entrega"} onChange={() => setShipping("entrega")} className="accent-ember" />
-                  <QrCode className="h-4 w-4 text-muted-foreground shrink-0" />
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold text-foreground">Entrega — Correios / Transportadora</p>
-                    <p className="text-xs text-muted-foreground">Valor fixo para todo o Brasil. Entre em contato para combinar os detalhes.</p>
-                  </div>
-                  <span className="text-sm font-bold text-muted-foreground">R$ 20,00</span>
-                </label>
-              </div>
+              </>
+              )}
             </div>
 
             {error && (
@@ -356,7 +385,7 @@ Já vou fazer o PIX!`;
       ) : (
         <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
-            Passo 2 de 2 · Pagamento via PIX
+            Passo 3 de 3 · Pagamento via PIX
           </p>
           <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
             Quase lá — pague agora
@@ -425,7 +454,7 @@ Já vou fazer o PIX!`;
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-full bg-green-600 px-7 py-3.5 text-sm font-semibold text-white hover:bg-green-700 transition-colors"
             >
-              Enviar detalhes via WhatsApp
+              Enviar Confirmação de Compra
             </a>
             <Link
               to="/minha-conta"
@@ -435,6 +464,42 @@ Já vou fazer o PIX!`;
             </Link>
           </div>
         </section>
+      )}
+
+      {showConfirm && (
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowConfirm(false)}
+            aria-hidden
+          />
+          <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+            <div className="w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-2xl">
+              <h3 className="font-display text-xl font-bold text-foreground">
+                Confirmação de compra
+              </h3>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                Ao prosseguir, você concorda em receber a confirmação desta compra via WhatsApp.
+              </p>
+              <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm(false)}
+                  className="flex-1 rounded-full border border-border px-5 py-3 text-sm font-semibold text-foreground hover:bg-secondary"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmAndProceed}
+                  className="flex-1 rounded-full bg-ember px-5 py-3 text-sm font-semibold text-ember-foreground hover:scale-[1.01]"
+                >
+                  Concordar e continuar
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

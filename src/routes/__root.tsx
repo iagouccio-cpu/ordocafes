@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { CartProvider } from "@/contexts/CartContext";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
+import { JustAddedModal } from "@/components/shop/JustAddedModal";
 
 function NotFoundComponent() {
   return (
@@ -127,6 +128,7 @@ function RootComponent() {
           <Outlet />
         </main>
         <SiteFooter />
+        <JustAddedModal />
       </div>
       </CartProvider>
     </AuthProvider>

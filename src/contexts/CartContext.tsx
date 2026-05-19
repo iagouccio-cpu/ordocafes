@@ -13,6 +13,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return [];
     }
   });
+  const [lastAddedVariantId, setLastAddedVariantId] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -45,6 +46,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         },
       ];
     });
+    setLastAddedVariantId(variant.id);
   };
 
   const removeItem = (variantId: string) => {
@@ -62,13 +64,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const clearCart = () => setItems([]);
+  const dismissLastAdded = () => setLastAddedVariantId(null);
 
   const totalCents = cartTotalCents(items);
   const itemCount = items.reduce((sum, it) => sum + it.quantity, 0);
 
   return (
     <CartContext.Provider
-      value={{ items, addItem, removeItem, updateQuantity, clearCart, totalCents, itemCount }}
+      value={{ items, addItem, removeItem, updateQuantity, clearCart, totalCents, itemCount, lastAddedVariantId, dismissLastAdded }}
     >
       {children}
     </CartContext.Provider>
