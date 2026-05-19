@@ -37,7 +37,8 @@ function ComprarCheckoutPage() {
   const { items, totalCents, clearCart } = useCart();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState<"address" | "pix">("address");
+  const [step, setStep] = useState<"shipping" | "address" | "pix">("shipping");
+  const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +60,7 @@ function ComprarCheckoutPage() {
   const [orderProfileSnapshot, setOrderProfileSnapshot] = useState<ProfileData | null>(null);
 
   useEffect(() => {
-    if (!loading && items.length === 0 && step === "address") {
+    if (!loading && items.length === 0 && step !== "pix") {
       navigate({ to: "/produtos" });
     }
   }, [items, loading, step]);
@@ -110,17 +111,22 @@ function ComprarCheckoutPage() {
     }
   };
 
-  const handleAddressSubmit = async (e: FormEvent) => {
+  const handleAddressSubmit = (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    const required: (keyof ProfileData)[] = [
-      "full_name", "cpf", "phone", "zip_code", "street", "number", "neighborhood", "city", "state",
-    ];
+    const required: (keyof ProfileData)[] = shipping === "entrega"
+      ? ["full_name", "cpf", "phone", "zip_code", "street", "number", "neighborhood", "city", "state"]
+      : ["full_name", "cpf", "phone"];
     const missing = required.filter((f) => !profile[f]?.trim());
     if (missing.length > 0) {
       setError("Preencha todos os campos obrigatórios.");
       return;
     }
+    setShowConfirm(true);
+  };
+
+  const confirmAndProceed = async () => {
+    setShowConfirm(false);
     setSaving(true);
 
     await supabase.from("profiles").upsert(
