@@ -385,7 +385,7 @@ Já vou fazer o PIX!`;
       ) : (
         <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
-            Passo 2 de 2 · Pagamento via PIX
+            Passo 3 de 3 · Pagamento via PIX
           </p>
           <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
             Quase lá — pague agora
@@ -454,7 +454,7 @@ Já vou fazer o PIX!`;
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-full bg-green-600 px-7 py-3.5 text-sm font-semibold text-white hover:bg-green-700 transition-colors"
             >
-              Enviar detalhes via WhatsApp
+              Enviar Confirmação de Compra
             </a>
             <Link
               to="/minha-conta"
@@ -464,6 +464,42 @@ Já vou fazer o PIX!`;
             </Link>
           </div>
         </section>
+      )}
+
+      {showConfirm && (
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowConfirm(false)}
+            aria-hidden
+          />
+          <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+            <div className="w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-2xl">
+              <h3 className="font-display text-xl font-bold text-foreground">
+                Confirmação de compra
+              </h3>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                Ao prosseguir, você concorda em receber a confirmação desta compra via WhatsApp.
+              </p>
+              <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm(false)}
+                  className="flex-1 rounded-full border border-border px-5 py-3 text-sm font-semibold text-foreground hover:bg-secondary"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmAndProceed}
+                  className="flex-1 rounded-full bg-ember px-5 py-3 text-sm font-semibold text-ember-foreground hover:scale-[1.01]"
+                >
+                  Concordar e continuar
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
       )}
     </div>
   );
