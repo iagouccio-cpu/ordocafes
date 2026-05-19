@@ -218,6 +218,36 @@ function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* PRODUTOS — compra direta */}
+      <section className="bg-background py-24">
+        <div className="mx-auto max-w-7xl px-5 md:px-8">
+          <div className="mb-12 max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember">
+              Compre agora
+            </p>
+            <h2 className="mt-4 font-display text-4xl font-black text-foreground md:text-5xl">
+              Escolha seu café e adicione ao carrinho.
+            </h2>
+          </div>
+
+          {loadingProducts ? (
+            <div className="flex items-center justify-center py-20">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : (
+            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+              {products.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  variants={variants[product.id] ?? []}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
     </>
   );
 }
