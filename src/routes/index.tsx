@@ -1,7 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, ShoppingBag, Repeat, BookOpen } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, ShoppingBag, Repeat, BookOpen, Loader2 } from "lucide-react";
 import heroImg from "@/assets/hero-coffee.jpg";
 import trioImg from "@/assets/ordo-trio.jpg";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  ProductCard,
+  ProductCardProduct,
+  ProductCardVariant,
+} from "@/components/shop/ProductCard";
 
 export const Route = createFileRoute("/")({
   head: () => ({
