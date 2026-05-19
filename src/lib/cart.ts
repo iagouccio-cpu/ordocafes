@@ -32,6 +32,8 @@ export interface CartState {
   clearCart: () => void;
   totalCents: number;
   itemCount: number;
+  lastAddedVariantId: string | null;
+  dismissLastAdded: () => void;
 }
 
 export const CartContext = createContext<CartState>({
@@ -42,6 +44,8 @@ export const CartContext = createContext<CartState>({
   clearCart: () => {},
   totalCents: 0,
   itemCount: 0,
+  lastAddedVariantId: null,
+  dismissLastAdded: () => {},
 });
 
 export const useCart = () => useContext(CartContext);
