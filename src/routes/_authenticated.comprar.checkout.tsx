@@ -444,8 +444,8 @@ Já vou fazer o PIX!`;
           <div className="mt-6 rounded-xl bg-secondary/60 p-4 text-sm text-muted-foreground space-y-1">
             <p>1. Abra seu app de banco e escaneie o QR code acima (ou use a chave CNPJ).</p>
             <p>2. <strong>Digite manualmente o valor do pedido: {brl(orderTotal)}</strong> — este QR não tem valor pré-definido.</p>
-            <p>3. Informe o código do pedido no campo de descrição.</p>
-            <p>4. Envie o comprovante pelo WhatsApp para confirmarmos e despacharmos seu pedido.</p>
+            <p>3. Conclua o pagamento.</p>
+            <p>4. Envie a confirmação da compra via WhatsApp para finalizarmos o pedido.</p>
           </div>
 
           <div className="mt-6 flex flex-wrap gap-3">
