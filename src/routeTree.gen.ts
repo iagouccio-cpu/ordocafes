@@ -17,6 +17,7 @@ import { Route as BlogRouteImport } from './routes/blog'
 import { Route as AssinaturaRouteImport } from './routes/assinatura'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PedidoSucessoRouteImport } from './routes/pedido.sucesso'
 import { Route as BlogPreparoRouteImport } from './routes/blog_.preparo'
 import { Route as BlogConservacaoRouteImport } from './routes/blog_.conservacao'
 import { Route as AssinaturaSucessoRouteImport } from './routes/assinatura.sucesso'
@@ -63,6 +64,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PedidoSucessoRoute = PedidoSucessoRouteImport.update({
+  id: '/pedido/sucesso',
+  path: '/pedido/sucesso',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogPreparoRoute = BlogPreparoRouteImport.update({
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
   '/blog/conservacao': typeof BlogConservacaoRoute
   '/blog/preparo': typeof BlogPreparoRoute
+  '/pedido/sucesso': typeof PedidoSucessoRoute
   '/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
   '/comprar/checkout': typeof AuthenticatedComprarCheckoutRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
   '/blog/conservacao': typeof BlogConservacaoRoute
   '/blog/preparo': typeof BlogPreparoRoute
+  '/pedido/sucesso': typeof PedidoSucessoRoute
   '/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
   '/comprar/checkout': typeof AuthenticatedComprarCheckoutRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
   '/blog_/conservacao': typeof BlogConservacaoRoute
   '/blog_/preparo': typeof BlogPreparoRoute
+  '/pedido/sucesso': typeof PedidoSucessoRoute
   '/_authenticated/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
   '/_authenticated/comprar/checkout': typeof AuthenticatedComprarCheckoutRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/assinatura/sucesso'
     | '/blog/conservacao'
     | '/blog/preparo'
+    | '/pedido/sucesso'
     | '/assinatura/checkout'
     | '/comprar/checkout'
     | '/lovable/email/queue/process'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/assinatura/sucesso'
     | '/blog/conservacao'
     | '/blog/preparo'
+    | '/pedido/sucesso'
     | '/assinatura/checkout'
     | '/comprar/checkout'
     | '/lovable/email/queue/process'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/assinatura/sucesso'
     | '/blog_/conservacao'
     | '/blog_/preparo'
+    | '/pedido/sucesso'
     | '/_authenticated/assinatura/checkout'
     | '/_authenticated/comprar/checkout'
     | '/lovable/email/queue/process'
@@ -228,6 +240,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   BlogConservacaoRoute: typeof BlogConservacaoRoute
   BlogPreparoRoute: typeof BlogPreparoRoute
+  PedidoSucessoRoute: typeof PedidoSucessoRoute
   LovableEmailQueueProcessRoute: typeof LovableEmailQueueProcessRoute
 }
 
@@ -287,6 +300,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pedido/sucesso': {
+      id: '/pedido/sucesso'
+      path: '/pedido/sucesso'
+      fullPath: '/pedido/sucesso'
+      preLoaderRoute: typeof PedidoSucessoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog_/preparo': {
@@ -389,6 +409,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   BlogConservacaoRoute: BlogConservacaoRoute,
   BlogPreparoRoute: BlogPreparoRoute,
+  PedidoSucessoRoute: PedidoSucessoRoute,
   LovableEmailQueueProcessRoute: LovableEmailQueueProcessRoute,
 }
 export const routeTree = rootRouteImport
