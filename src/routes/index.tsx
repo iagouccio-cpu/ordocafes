@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowRight, ShoppingBag, Repeat, BookOpen, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import heroImg from "@/assets/hero-coffee.jpg";
 import trioImg from "@/assets/ordo-trio.jpg";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,33 +30,6 @@ export const Route = createFileRoute("/")({
   }),
   component: HomePage,
 });
-
-const directions = [
-  {
-    to: "/produtos" as const,
-    icon: ShoppingBag,
-    eyebrow: "01",
-    title: "Cafés",
-    description: "Compre Amber e Bloom direto da Ordo, com frete grátis em São Paulo.",
-    cta: "Ver cafés",
-  },
-  {
-    to: "/assinatura" as const,
-    icon: Repeat,
-    eyebrow: "02",
-    title: "Assinatura Amber",
-    description: "Receba o Amber toda semana. Plano mensal ou anual com desconto.",
-    cta: "Quero assinar",
-  },
-  {
-    to: "/blog" as const,
-    icon: BookOpen,
-    eyebrow: "03",
-    title: "Blog",
-    description: "Histórias, métodos e curadoria por trás do café especial.",
-    cta: "Ler agora",
-  },
-];
 
 function HomePage() {
   const [products, setProducts] = useState<ProductCardProduct[]>([]);
