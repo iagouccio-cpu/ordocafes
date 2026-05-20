@@ -152,7 +152,7 @@ function HomePage() {
       </section>
 
       {/* 3 CAMINHOS */}
-      <section className="bg-background py-24">
+      <section className="bg-background py-24 bg-[#f1eae4]">
         <div className="mx-auto max-w-7xl px-5 md:px-8">
           <div className="mb-16 max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember">
