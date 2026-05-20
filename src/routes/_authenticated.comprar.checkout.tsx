@@ -434,7 +434,7 @@ Já vou fazer o PIX!`;
             {orderId && (
               <div className="rounded-xl border border-border bg-background p-4">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  Pedido — inclua no campo "Descrição" do PIX
+                  4. Nos envie uma confirmação via WhatsApp para finalizarmos sua compra.
                 </p>
                 <p className="mt-1 font-mono text-sm text-foreground">{orderId.slice(0, 8).toUpperCase()}</p>
               </div>
