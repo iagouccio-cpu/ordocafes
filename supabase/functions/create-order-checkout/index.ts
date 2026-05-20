@@ -99,6 +99,14 @@ serve(async (req) => {
         order_id,
         user_id: user.id,
       },
+      ...(payment_method !== "pix" && {
+        payment_method_options: {
+          card: {
+            installments: { enabled: true },
+            request_three_d_secure: "automatic",
+          },
+        },
+      }),
     });
 
     // Save session ID to order
