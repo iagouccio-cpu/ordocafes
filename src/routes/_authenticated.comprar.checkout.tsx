@@ -38,7 +38,6 @@ function ComprarCheckoutPage() {
   const navigate = useNavigate();
 
   const [step, setStep] = useState<"shipping" | "address" | "pix">("shipping");
-  const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,11 +121,10 @@ function ComprarCheckoutPage() {
       setError("Preencha todos os campos obrigatórios.");
       return;
     }
-    setShowConfirm(true);
+    void confirmAndProceed();
   };
 
   const confirmAndProceed = async () => {
-    setShowConfirm(false);
     setSaving(true);
 
     await supabase.from("profiles").upsert(
