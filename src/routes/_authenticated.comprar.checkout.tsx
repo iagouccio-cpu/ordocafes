@@ -1,10 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, FormEvent } from "react";
-import { Loader2, Search, MapPin, Copy, CheckCheck, QrCode } from "lucide-react";
+import { Loader2, Search, MapPin, Copy, CheckCheck, QrCode, CreditCard } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart, brl } from "@/lib/cart";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchProfile } from "@/lib/profile";
+import { EmbeddedCheckoutProvider, EmbeddedCheckout } from "@stripe/react-stripe-js";
+import { getStripe, getStripeEnvironment } from "@/lib/stripe";
 
 const PIX_KEY = "66671353000121";
 const PIX_KEY_FORMATTED = "66.671.353/0001-21";
@@ -37,7 +39,9 @@ function ComprarCheckoutPage() {
   const { items, totalCents, clearCart } = useCart();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState<"shipping" | "address" | "pix">("shipping");
+  const [step, setStep] = useState<"shipping" | "address" | "pix" | "card">("shipping");
+  const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
+  const [cardClientSecret, setCardClientSecret] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +63,7 @@ function ComprarCheckoutPage() {
   const [orderProfileSnapshot, setOrderProfileSnapshot] = useState<ProfileData | null>(null);
 
   useEffect(() => {
-    if (!loading && items.length === 0 && step !== "pix") {
+    if (!loading && items.length === 0 && step !== "pix" && step !== "card") {
       navigate({ to: "/produtos" });
     }
   }, [items, loading, step]);
@@ -126,6 +130,7 @@ function ComprarCheckoutPage() {
 
   const confirmAndProceed = async () => {
     setSaving(true);
+    setError(null);
 
     await supabase.from("profiles").upsert(
       { user_id: user!.id, ...profile },
@@ -148,7 +153,7 @@ function ComprarCheckoutPage() {
           shipping_service: shipping === "retirada" ? "Retirada — Faria Lima Plaza" : "Valor fixo para todo o Brasil. Entre em contato para combinar os detalhes.",
           subtotal_cents: totalCents,
           total_cents: orderTotalCents,
-          payment_method: "pix",
+          payment_method: paymentMethod,
           ship_full_name: profile.full_name,
           ship_phone: profile.phone,
           ship_cpf: profile.cpf,
@@ -179,12 +184,42 @@ function ComprarCheckoutPage() {
       // Ignora — vamos pro PIX com fallback de id local
     }
 
-    setSaving(false);
     setOrderId(newOrderId ?? `LOCAL-${Date.now().toString(36).toUpperCase()}`);
     setOrderTotal(orderTotalCents);
     setOrderItemsSnapshot(items);
     setOrderShipping(shipping);
     setOrderProfileSnapshot(profile);
+
+    if (paymentMethod === "card") {
+      if (!newOrderId) {
+        setSaving(false);
+        setError("Não conseguimos registrar seu pedido. Tente novamente ou pague via PIX.");
+        return;
+      }
+      try {
+        const { data, error: fnError } = await supabase.functions.invoke("create-order-checkout", {
+          body: {
+            order_id: newOrderId,
+            payment_method: "card",
+            environment: getStripeEnvironment(),
+            returnUrl: `${window.location.origin}/pedido/sucesso?session_id={CHECKOUT_SESSION_ID}`,
+          },
+        });
+        if (fnError || !data?.clientSecret) {
+          throw new Error(fnError?.message || "Falha ao iniciar pagamento com cartão");
+        }
+        setCardClientSecret(data.clientSecret);
+        clearCart();
+        setStep("card");
+      } catch (e) {
+        setError((e as Error).message);
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
+    setSaving(false);
     clearCart();
     setStep("pix");
   };
@@ -228,7 +263,7 @@ Já vou fazer o PIX!`;
     );
   }
 
-  if (items.length === 0 && step !== "pix") return null;
+  if (items.length === 0 && step !== "pix" && step !== "card") return null;
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 md:py-20">
@@ -242,7 +277,7 @@ Já vou fazer o PIX!`;
       </div>
 
       {/* Order summary */}
-      {step !== "pix" && (
+      {step !== "pix" && step !== "card" && (
         <section className="mb-6 rounded-2xl border border-border bg-card p-5 shadow-soft">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">Resumo</p>
           <ul className="mt-3 space-y-2">
