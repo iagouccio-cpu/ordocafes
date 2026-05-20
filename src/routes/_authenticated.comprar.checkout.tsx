@@ -38,7 +38,6 @@ function ComprarCheckoutPage() {
   const navigate = useNavigate();
 
   const [step, setStep] = useState<"shipping" | "address" | "pix">("shipping");
-  const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,11 +121,10 @@ function ComprarCheckoutPage() {
       setError("Preencha todos os campos obrigatórios.");
       return;
     }
-    setShowConfirm(true);
+    void confirmAndProceed();
   };
 
   const confirmAndProceed = async () => {
-    setShowConfirm(false);
     setSaving(true);
 
     await supabase.from("profiles").upsert(
@@ -380,6 +378,9 @@ Já vou fazer o PIX!`;
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               Ir para pagamento
             </button>
+            <p className="text-xs text-muted-foreground">
+              Ao ir para pagamento, você concorda com eventuais comunicações por WhatsApp.
+            </p>
           </form>
         </section>
       ) : (
@@ -466,41 +467,6 @@ Já vou fazer o PIX!`;
         </section>
       )}
 
-      {showConfirm && (
-        <>
-          <div
-            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
-            onClick={() => setShowConfirm(false)}
-            aria-hidden
-          />
-          <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
-            <div className="w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-2xl">
-              <h3 className="font-display text-xl font-bold text-foreground">
-                Confirmação de compra
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                Ao prosseguir, você concorda em receber a confirmação desta compra via WhatsApp.
-              </p>
-              <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={() => setShowConfirm(false)}
-                  className="flex-1 rounded-full border border-border px-5 py-3 text-sm font-semibold text-foreground hover:bg-secondary"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={confirmAndProceed}
-                  className="flex-1 rounded-full bg-ember px-5 py-3 text-sm font-semibold text-ember-foreground hover:scale-[1.01]"
-                >
-                  Concordar e continuar
-                </button>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
     </div>
   );
 }
