@@ -127,16 +127,11 @@ function HomePage() {
       </section>
 
       {/* PRODUTOS — compra direta */}
-      <section className="bg-background py-20">
+      <section className="bg-background py-12">
         <div className="mx-auto max-w-7xl px-5 md:px-8">
-          <div className="mb-12 max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember">
-              Compre agora
-            </p>
-            <h2 className="mt-4 font-display text-4xl font-black text-foreground md:text-5xl">
-              Escolha seu café e adicione ao carrinho.
-            </h2>
-          </div>
+          <h2 className="mb-8 font-display text-3xl font-black text-foreground md:text-4xl">
+            Compre agora
+          </h2>
 
           {loadingProducts ? (
             <div className="flex items-center justify-center py-20">
