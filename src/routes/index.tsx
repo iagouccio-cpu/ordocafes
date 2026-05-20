@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowRight, ShoppingBag, Repeat, BookOpen, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import heroImg from "@/assets/hero-coffee.jpg";
 import trioImg from "@/assets/ordo-trio.jpg";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,33 +30,6 @@ export const Route = createFileRoute("/")({
   }),
   component: HomePage,
 });
-
-const directions = [
-  {
-    to: "/produtos" as const,
-    icon: ShoppingBag,
-    eyebrow: "01",
-    title: "Cafés",
-    description: "Compre Amber e Bloom direto da Ordo, com frete grátis em São Paulo.",
-    cta: "Ver cafés",
-  },
-  {
-    to: "/assinatura" as const,
-    icon: Repeat,
-    eyebrow: "02",
-    title: "Assinatura Amber",
-    description: "Receba o Amber toda semana. Plano mensal ou anual com desconto.",
-    cta: "Quero assinar",
-  },
-  {
-    to: "/blog" as const,
-    icon: BookOpen,
-    eyebrow: "03",
-    title: "Blog",
-    description: "Histórias, métodos e curadoria por trás do café especial.",
-    cta: "Ler agora",
-  },
-];
 
 function HomePage() {
   const [products, setProducts] = useState<ProductCardProduct[]>([]);
@@ -148,43 +121,6 @@ function HomePage() {
               ))}
             </div>
           )}
-        </div>
-      </section>
-
-      {/* 3 CAMINHOS */}
-      <section className="bg-background py-24 bg-[#f1eae4]">
-        <div className="mx-auto max-w-7xl px-5 md:px-8">
-          <div className="mb-16 max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember">
-              Como você quer começar?
-            </p>
-            <h2 className="mt-4 font-display text-4xl font-black text-foreground md:text-5xl">
-              Três caminhos. Um só café especial.
-            </h2>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-3">
-            {directions.map((d) => (
-              <Link
-                key={d.to}
-                to={d.to}
-                className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card p-8 shadow-soft transition-all hover:-translate-y-1 hover:border-ember hover:shadow-ember"
-              >
-                <p className="font-display text-sm font-bold text-ember">{d.eyebrow}</p>
-                <d.icon className="mt-6 h-8 w-8 text-foreground" strokeWidth={1.5} />
-                <h3 className="mt-6 font-display text-2xl font-bold text-foreground">
-                  {d.title}
-                </h3>
-                <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">
-                  {d.description}
-                </p>
-                <span className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-foreground group-hover:text-ember">
-                  {d.cta}
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </span>
-              </Link>
-            ))}
-          </div>
         </div>
       </section>
 
