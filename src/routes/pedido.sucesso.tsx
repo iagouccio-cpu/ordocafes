@@ -1,0 +1,53 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CheckCircle2 } from "lucide-react";
+
+export const Route = createFileRoute("/pedido/sucesso")({
+  head: () => ({
+    meta: [
+      { title: "Pedido confirmado — Ordo" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  validateSearch: (search: Record<string, unknown>) => ({
+    session_id: typeof search.session_id === "string" ? search.session_id : undefined,
+  }),
+  component: PedidoSucessoPage,
+});
+
+function PedidoSucessoPage() {
+  const { session_id } = Route.useSearch();
+
+  return (
+    <div className="mx-auto max-w-2xl px-5 py-16 md:py-24 text-center">
+      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-ember/10">
+        <CheckCircle2 className="h-9 w-9 text-ember" />
+      </div>
+      <h1 className="mt-6 font-display text-3xl font-black text-foreground md:text-4xl">
+        Pagamento confirmado!
+      </h1>
+      <p className="mt-4 text-base text-muted-foreground">
+        Recebemos seu pedido e já estamos preparando tudo com carinho. Você vai receber atualizações
+        por e-mail e WhatsApp.
+      </p>
+      {session_id && (
+        <p className="mt-3 font-mono text-xs text-muted-foreground/70">
+          Referência: {session_id.slice(0, 16)}…
+        </p>
+      )}
+      <div className="mt-10 flex flex-wrap justify-center gap-3">
+        <Link
+          to="/minha-conta"
+          className="inline-flex items-center gap-2 rounded-full bg-ember px-7 py-3.5 text-sm font-semibold text-ember-foreground hover:scale-[1.02]"
+        >
+          Ver meus pedidos
+        </Link>
+        <Link
+          to="/produtos"
+          className="inline-flex items-center gap-2 rounded-full border border-ember px-7 py-3.5 text-sm font-semibold text-ember hover:bg-ember hover:text-ember-foreground transition-colors"
+        >
+          Continuar comprando
+        </Link>
+      </div>
+    </div>
+  );
+}
