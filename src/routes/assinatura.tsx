@@ -108,7 +108,7 @@ function AssinaturaPage() {
       </section>
 
       {/* PLANOS */}
-      <section className="bg-background py-24">
+      <section className="bg-background py-24 bg-[#f1eae4]">
         <div className="mx-auto max-w-6xl px-5 md:px-8">
           <div className="mb-14 text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember">Escolha seu plano</p>
