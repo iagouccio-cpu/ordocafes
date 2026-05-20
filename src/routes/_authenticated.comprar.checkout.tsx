@@ -405,18 +405,66 @@ Já vou fazer o PIX!`;
               <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>
             )}
 
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                Forma de pagamento
+              </p>
+              <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${paymentMethod === "pix" ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}>
+                <input type="radio" name="payment" value="pix" checked={paymentMethod === "pix"} onChange={() => setPaymentMethod("pix")} className="accent-ember" />
+                <QrCode className="h-4 w-4 text-ember shrink-0" />
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-foreground">PIX</p>
+                  <p className="text-xs text-muted-foreground">Pague pelo app do seu banco e envie a confirmação no WhatsApp.</p>
+                </div>
+              </label>
+              <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${paymentMethod === "card" ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}>
+                <input type="radio" name="payment" value="card" checked={paymentMethod === "card"} onChange={() => setPaymentMethod("card")} className="accent-ember" />
+                <CreditCard className="h-4 w-4 text-ember shrink-0" />
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-foreground">Cartão de crédito</p>
+                  <p className="text-xs text-muted-foreground">Até 12x — juros do parcelamento aplicados pela bandeira.</p>
+                </div>
+              </label>
+            </div>
+
             <button
               type="submit"
               disabled={saving}
               className="inline-flex items-center gap-2 rounded-full bg-ember px-7 py-3.5 text-sm font-semibold text-ember-foreground hover:scale-[1.02] disabled:opacity-60"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              Ir para pagamento
+              {paymentMethod === "card" ? "Pagar com cartão" : "Ir para pagamento PIX"}
             </button>
             <p className="text-xs text-muted-foreground">
               Ao ir para pagamento, você concorda com eventuais comunicações por WhatsApp.
             </p>
           </form>
+        </section>
+      ) : step === "card" ? (
+        <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
+            Passo 3 de 3 · Pagamento com cartão
+          </p>
+          <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
+            Quase lá — preencha os dados do cartão
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Total: <strong className="text-foreground">{brl(orderTotal)}</strong> · Pedido {orderId?.slice(0, 8).toUpperCase()}
+          </p>
+          <div className="mt-6">
+            {cardClientSecret ? (
+              <EmbeddedCheckoutProvider
+                stripe={getStripe()}
+                options={{ clientSecret: cardClientSecret }}
+              >
+                <EmbeddedCheckout />
+              </EmbeddedCheckoutProvider>
+            ) : (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            )}
+          </div>
         </section>
       ) : (
         <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
