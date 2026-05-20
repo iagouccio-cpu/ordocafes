@@ -99,13 +99,13 @@ function HomePage() {
           <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/80 to-transparent" />
         </div>
 
-        <div className="relative mx-auto grid min-h-[88vh] max-w-7xl items-center px-5 py-24 md:px-8">
+        <div className="relative mx-auto grid min-h-[60vh] max-w-7xl items-center px-5 py-20 md:px-8">
           <div className="max-w-2xl">
             <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-cream/20 px-4 py-1.5 text-xs uppercase tracking-[0.25em] text-cream/70">
               <span className="h-1.5 w-1.5 rounded-full bg-ember" />
               Cafés Especiais Brasileiros
             </p>
-            <h1 className="font-display text-5xl font-black leading-[1.05] text-cream md:text-7xl">
+            <h1 className="font-display text-5xl font-black leading-[1.05] text-cream md:text-6xl">
               O café que você ama,
               <span className="block text-ember">do seu jeito.</span>
             </h1>
@@ -113,7 +113,7 @@ function HomePage() {
               Escolha como receber a Ordo: compre por unidade em Cafés,
               assine seu favorito ou mergulhe nas histórias do nosso blog.
             </p>
-            <div className="mt-10 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 to="/assinatura"
                 className="group inline-flex items-center gap-2 rounded-full bg-ember px-7 py-3.5 text-sm font-semibold text-ember-foreground shadow-ember transition-transform hover:scale-105"
@@ -121,14 +121,38 @@ function HomePage() {
                 Assinar o Amber
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
-              <Link
-                to="/produtos"
-                className="inline-flex items-center gap-2 rounded-full border border-cream/30 px-7 py-3.5 text-sm font-semibold text-cream transition-colors hover:bg-cream/10"
-              >
-                Comprar avulso
-              </Link>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* PRODUTOS — compra direta */}
+      <section className="bg-background py-20">
+        <div className="mx-auto max-w-7xl px-5 md:px-8">
+          <div className="mb-12 max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember">
+              Compre agora
+            </p>
+            <h2 className="mt-4 font-display text-4xl font-black text-foreground md:text-5xl">
+              Escolha seu café e adicione ao carrinho.
+            </h2>
+          </div>
+
+          {loadingProducts ? (
+            <div className="flex items-center justify-center py-20">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : (
+            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+              {products.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  variants={variants[product.id] ?? []}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -216,36 +240,6 @@ function HomePage() {
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-        </div>
-      </section>
-
-      {/* PRODUTOS — compra direta */}
-      <section className="bg-background py-24">
-        <div className="mx-auto max-w-7xl px-5 md:px-8">
-          <div className="mb-12 max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember">
-              Compre agora
-            </p>
-            <h2 className="mt-4 font-display text-4xl font-black text-foreground md:text-5xl">
-              Escolha seu café e adicione ao carrinho.
-            </h2>
-          </div>
-
-          {loadingProducts ? (
-            <div className="flex items-center justify-center py-20">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            </div>
-          ) : (
-            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-              {products.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  variants={variants[product.id] ?? []}
-                />
-              ))}
-            </div>
-          )}
         </div>
       </section>
     </>
