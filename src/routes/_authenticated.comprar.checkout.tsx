@@ -36,7 +36,7 @@ function ComprarCheckoutPage() {
   const { items, totalCents, clearCart } = useCart();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState<"shipping" | "address" | "pay">("shipping");
+  const [step, setStep] = useState<"shipping" | "address">("shipping");
   const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -56,10 +56,10 @@ function ComprarCheckoutPage() {
   const [orderTotal, setOrderTotal] = useState(0);
 
   useEffect(() => {
-    if (!loading && items.length === 0 && step !== "pay") {
+    if (!loading && items.length === 0 && !clientSecret) {
       navigate({ to: "/produtos" });
     }
-  }, [items, loading, step]);
+  }, [items, loading, clientSecret]);
 
   useEffect(() => {
     if (!user) return;
@@ -107,8 +107,7 @@ function ComprarCheckoutPage() {
     }
   };
 
-  const handleAddressSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const validateAddress = (): boolean => {
     setError(null);
     const required: (keyof ProfileData)[] = shipping === "entrega"
       ? ["full_name", "cpf", "phone", "zip_code", "street", "number", "neighborhood", "city", "state"]
@@ -116,12 +115,20 @@ function ComprarCheckoutPage() {
     const missing = required.filter((f) => !profile[f]?.trim());
     if (missing.length > 0) {
       setError("Preencha todos os campos obrigatórios.");
-      return;
+      return false;
     }
-    void confirmAndProceed();
+    return true;
   };
 
-  const confirmAndProceed = async () => {
+  const handlePaymentSelect = (method: "pix" | "card") => {
+    setPaymentMethod(method);
+    setClientSecret(null);
+    setError(null);
+    if (!validateAddress()) return;
+    void confirmAndProceed(method);
+  };
+
+  const confirmAndProceed = async (method: "pix" | "card") => {
     setSaving(true);
     setError(null);
 
@@ -146,7 +153,7 @@ function ComprarCheckoutPage() {
           shipping_service: shipping === "retirada" ? "Retirada — Faria Lima Plaza" : "Valor fixo para todo o Brasil. Entre em contato para combinar os detalhes.",
           subtotal_cents: totalCents,
           total_cents: orderTotalCents,
-          payment_method: paymentMethod,
+          payment_method: method,
           ship_full_name: profile.full_name,
           ship_phone: profile.phone,
           ship_cpf: profile.cpf,
@@ -189,7 +196,7 @@ function ComprarCheckoutPage() {
       const { data, error: fnError } = await supabase.functions.invoke("create-order-checkout", {
         body: {
           order_id: newOrderId,
-          payment_method: paymentMethod,
+          payment_method: method,
           environment: getStripeEnvironment(),
           returnUrl: `${window.location.origin}/pedido/sucesso?session_id={CHECKOUT_SESSION_ID}`,
         },
@@ -199,7 +206,6 @@ function ComprarCheckoutPage() {
       }
       setClientSecret(data.clientSecret);
       clearCart();
-      setStep("pay");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -215,7 +221,7 @@ function ComprarCheckoutPage() {
     );
   }
 
-  if (items.length === 0 && step !== "pay") return null;
+  if (items.length === 0 && !clientSecret) return null;
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 md:py-20">
@@ -229,7 +235,7 @@ function ComprarCheckoutPage() {
       </div>
 
       {/* Order summary */}
-      {step !== "pay" && (
+      {!clientSecret && (
         <section className="mb-6 rounded-2xl border border-border bg-card p-5 shadow-soft">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">Resumo</p>
           <ul className="mt-3 space-y-2">
