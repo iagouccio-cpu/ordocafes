@@ -1,15 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, FormEvent } from "react";
-import { Loader2, Search, MapPin, Copy, CheckCheck, QrCode, CreditCard } from "lucide-react";
+import { Loader2, Search, MapPin, QrCode, CreditCard } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart, brl } from "@/lib/cart";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchProfile } from "@/lib/profile";
 import { EmbeddedCheckoutProvider, EmbeddedCheckout } from "@stripe/react-stripe-js";
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
-
-const PIX_KEY = "66671353000121";
-const PIX_KEY_FORMATTED = "66.671.353/0001-21";
 
 export const Route = createFileRoute("/_authenticated/comprar/checkout")({
   head: () => ({
@@ -39,13 +36,12 @@ function ComprarCheckoutPage() {
   const { items, totalCents, clearCart } = useCart();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState<"shipping" | "address" | "pix" | "card">("shipping");
+  const [step, setStep] = useState<"shipping" | "address" | "pay">("shipping");
   const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
-  const [cardClientSecret, setCardClientSecret] = useState<string | null>(null);
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const [profile, setProfile] = useState<ProfileData>({
     full_name: "", cpf: "", phone: "",
@@ -58,12 +54,9 @@ function ComprarCheckoutPage() {
   const [shipping, setShipping] = useState<"retirada" | "entrega">("retirada");
   const [orderId, setOrderId] = useState<string | null>(null);
   const [orderTotal, setOrderTotal] = useState(0);
-  const [orderItemsSnapshot, setOrderItemsSnapshot] = useState<typeof items>([]);
-  const [orderShipping, setOrderShipping] = useState<"retirada" | "entrega">("retirada");
-  const [orderProfileSnapshot, setOrderProfileSnapshot] = useState<ProfileData | null>(null);
 
   useEffect(() => {
-    if (!loading && items.length === 0 && step !== "pix" && step !== "card") {
+    if (!loading && items.length === 0 && step !== "pay") {
       navigate({ to: "/produtos" });
     }
   }, [items, loading, step]);
@@ -186,73 +179,32 @@ function ComprarCheckoutPage() {
 
     setOrderId(newOrderId ?? `LOCAL-${Date.now().toString(36).toUpperCase()}`);
     setOrderTotal(orderTotalCents);
-    setOrderItemsSnapshot(items);
-    setOrderShipping(shipping);
-    setOrderProfileSnapshot(profile);
 
-    if (paymentMethod === "card") {
-      if (!newOrderId) {
-        setSaving(false);
-        setError("Não conseguimos registrar seu pedido. Tente novamente ou pague via PIX.");
-        return;
-      }
-      try {
-        const { data, error: fnError } = await supabase.functions.invoke("create-order-checkout", {
-          body: {
-            order_id: newOrderId,
-            payment_method: "card",
-            environment: getStripeEnvironment(),
-            returnUrl: `${window.location.origin}/pedido/sucesso?session_id={CHECKOUT_SESSION_ID}`,
-          },
-        });
-        if (fnError || !data?.clientSecret) {
-          throw new Error(fnError?.message || "Falha ao iniciar pagamento com cartão");
-        }
-        setCardClientSecret(data.clientSecret);
-        clearCart();
-        setStep("card");
-      } catch (e) {
-        setError((e as Error).message);
-      } finally {
-        setSaving(false);
-      }
+    if (!newOrderId) {
+      setSaving(false);
+      setError("Não conseguimos registrar seu pedido. Tente novamente em instantes.");
       return;
     }
-
-    setSaving(false);
-    clearCart();
-    setStep("pix");
-  };
-
-  const whatsappLink = () => {
-    const p = orderProfileSnapshot;
-    const itemsText = orderItemsSnapshot
-      .map((it) => `• ${it.productName} — ${it.label} × ${it.quantity} (${brl(it.price_cents * it.quantity)})`)
-      .join("\n");
-    const addressLine = p
-      ? `${p.street}, ${p.number}${p.complement ? " " + p.complement : ""} — ${p.neighborhood}, ${p.city}/${p.state} — CEP ${p.zip_code}`
-      : "—";
-    const msg = `Olá! Acabei de fazer um pedido na loja Ordo.
-
-*Pedido:* ${orderId ?? "—"}
-*Total:* ${brl(orderTotal)}
-
-*Itens:*
-${itemsText}
-
-*Entrega:* ${orderShipping === "retirada" ? "Retirada no Faria Lima Plaza" : `Endereço: ${addressLine}`}
-
-*Nome:* ${p?.full_name ?? "—"}
-*CPF:* ${p?.cpf ?? "—"}
-
-Já vou fazer o PIX!`;
-    return `https://wa.me/5541991062525?text=${encodeURIComponent(msg)}`;
-  };
-
-  const copyKey = () => {
-    navigator.clipboard.writeText(PIX_KEY);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 3000);
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke("create-order-checkout", {
+        body: {
+          order_id: newOrderId,
+          payment_method: paymentMethod,
+          environment: getStripeEnvironment(),
+          returnUrl: `${window.location.origin}/pedido/sucesso?session_id={CHECKOUT_SESSION_ID}`,
+        },
+      });
+      if (fnError || !data?.clientSecret) {
+        throw new Error(fnError?.message || "Falha ao iniciar pagamento");
+      }
+      setClientSecret(data.clientSecret);
+      clearCart();
+      setStep("pay");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (loading) {
@@ -263,7 +215,7 @@ Já vou fazer o PIX!`;
     );
   }
 
-  if (items.length === 0 && step !== "pix" && step !== "card") return null;
+  if (items.length === 0 && step !== "pay") return null;
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 md:py-20">
@@ -277,7 +229,7 @@ Já vou fazer o PIX!`;
       </div>
 
       {/* Order summary */}
-      {step !== "pix" && step !== "card" && (
+      {step !== "pay" && (
         <section className="mb-6 rounded-2xl border border-border bg-card p-5 shadow-soft">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">Resumo</p>
           <ul className="mt-3 space-y-2">
@@ -414,7 +366,7 @@ Já vou fazer o PIX!`;
                 <QrCode className="h-4 w-4 text-ember shrink-0" />
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-foreground">PIX</p>
-                  <p className="text-xs text-muted-foreground">Pague pelo app do seu banco e envie a confirmação no WhatsApp.</p>
+                  <p className="text-xs text-muted-foreground">QR Code gerado na hora · confirmação automática.</p>
                 </div>
               </label>
               <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${paymentMethod === "card" ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}>
@@ -433,29 +385,32 @@ Já vou fazer o PIX!`;
               className="inline-flex items-center gap-2 rounded-full bg-ember px-7 py-3.5 text-sm font-semibold text-ember-foreground hover:scale-[1.02] disabled:opacity-60"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              {paymentMethod === "card" ? "Pagar com cartão" : "Ir para pagamento PIX"}
+              {paymentMethod === "card" ? "Pagar com cartão" : "Gerar PIX"}
             </button>
             <p className="text-xs text-muted-foreground">
-              Ao ir para pagamento, você concorda com eventuais comunicações por WhatsApp.
+              Pagamento processado com segurança pela Stripe.
             </p>
           </form>
         </section>
-      ) : step === "card" ? (
+      ) : (
         <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
-            Passo 3 de 3 · Pagamento com cartão
+            Passo 3 de 3 · {paymentMethod === "pix" ? "Pagamento via PIX" : "Pagamento com cartão"}
           </p>
           <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
-            Quase lá — preencha os dados do cartão
+            {paymentMethod === "pix"
+              ? "Quase lá — escaneie o QR Code"
+              : "Quase lá — preencha os dados do cartão"}
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Total: <strong className="text-foreground">{brl(orderTotal)}</strong> · Pedido {orderId?.slice(0, 8).toUpperCase()}
+            Total: <strong className="text-foreground">{brl(orderTotal)}</strong>
+            {orderId && <> · Pedido {orderId.slice(0, 8).toUpperCase()}</>}
           </p>
           <div className="mt-6">
-            {cardClientSecret ? (
+            {clientSecret ? (
               <EmbeddedCheckoutProvider
                 stripe={getStripe()}
-                options={{ clientSecret: cardClientSecret }}
+                options={{ clientSecret }}
               >
                 <EmbeddedCheckout />
               </EmbeddedCheckoutProvider>
@@ -464,88 +419,6 @@ Já vou fazer o PIX!`;
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             )}
-          </div>
-        </section>
-      ) : (
-        <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
-            Passo 3 de 3 · Pagamento via PIX
-          </p>
-          <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
-            Quase lá — pague agora
-          </h2>
-
-          <div className="mt-6 rounded-2xl border border-ember/30 bg-ember/5 p-6 text-center">
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              Valor a pagar
-            </p>
-            <p className="mt-1 font-display text-4xl font-black text-ember">
-              {brl(orderTotal)}
-            </p>
-          </div>
-
-          <div className="mt-6 flex justify-center">
-            <img
-              src="/pix-qr.png"
-              alt="QR Code PIX"
-              className="h-72 w-72 rounded-2xl border border-border bg-white object-contain shadow-soft"
-            />
-          </div>
-
-          <div className="mt-6 space-y-4">
-            <div className="rounded-xl border border-border bg-background p-4">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Chave PIX (CNPJ)
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                <p className="flex-1 min-w-0 break-all font-mono text-lg font-semibold text-foreground">
-                  {PIX_KEY_FORMATTED}
-                </p>
-                <button
-                  onClick={copyKey}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:border-ember hover:text-ember transition-colors"
-                >
-                  {copied ? (
-                    <><CheckCheck className="h-3.5 w-3.5 text-green-600" /> Copiado!</>
-                  ) : (
-                    <><Copy className="h-3.5 w-3.5" /> Copiar</>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {orderId && (
-              <div className="rounded-xl border border-border bg-background p-4">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  Código do pedido
-                </p>
-                <p className="mt-1 font-mono text-sm text-foreground">{orderId.slice(0, 8).toUpperCase()}</p>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-6 rounded-xl bg-secondary/60 p-4 text-sm text-muted-foreground space-y-1">
-            <p>1. Abra seu app de banco e escaneie o QR code acima (ou use a chave CNPJ).</p>
-            <p>2. <strong>Digite manualmente o valor do pedido: {brl(orderTotal)}</strong> — este QR não tem valor pré-definido.</p>
-            <p>3. Conclua o pagamento.</p>
-            <p>4. Envie a confirmação da compra via WhatsApp para finalizarmos o pedido.</p>
-          </div>
-
-          <div className="mt-6 flex flex-wrap gap-3">
-            <a
-              href={whatsappLink()}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-green-600 px-7 py-3.5 text-sm font-semibold text-white hover:bg-green-700 transition-colors"
-            >
-              Enviar Confirmação de Compra
-            </a>
-            <Link
-              to="/minha-conta"
-              className="inline-flex items-center gap-2 rounded-full border border-ember px-7 py-3.5 text-sm font-semibold text-ember hover:bg-ember hover:text-ember-foreground transition-colors"
-            >
-              Ver meus pedidos
-            </Link>
           </div>
         </section>
       )}
