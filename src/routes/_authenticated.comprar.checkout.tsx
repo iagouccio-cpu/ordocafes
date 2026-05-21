@@ -366,7 +366,7 @@ function ComprarCheckoutPage() {
                 <QrCode className="h-4 w-4 text-ember shrink-0" />
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-foreground">PIX</p>
-                  <p className="text-xs text-muted-foreground">Pague pelo app do seu banco e envie a confirmação no WhatsApp.</p>
+                  <p className="text-xs text-muted-foreground">QR Code gerado na hora · confirmação automática.</p>
                 </div>
               </label>
               <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${paymentMethod === "card" ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}>
@@ -385,10 +385,10 @@ function ComprarCheckoutPage() {
               className="inline-flex items-center gap-2 rounded-full bg-ember px-7 py-3.5 text-sm font-semibold text-ember-foreground hover:scale-[1.02] disabled:opacity-60"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              {paymentMethod === "card" ? "Pagar com cartão" : "Ir para pagamento PIX"}
+              {paymentMethod === "card" ? "Pagar com cartão" : "Gerar PIX"}
             </button>
             <p className="text-xs text-muted-foreground">
-              Ao ir para pagamento, você concorda com eventuais comunicações por WhatsApp.
+              Pagamento processado com segurança pela Stripe.
             </p>
           </form>
         </section>
