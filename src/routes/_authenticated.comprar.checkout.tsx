@@ -392,22 +392,25 @@ function ComprarCheckoutPage() {
             </p>
           </form>
         </section>
-      ) : step === "card" ? (
+      ) : (
         <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
-            Passo 3 de 3 · Pagamento com cartão
+            Passo 3 de 3 · {paymentMethod === "pix" ? "Pagamento via PIX" : "Pagamento com cartão"}
           </p>
           <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
-            Quase lá — preencha os dados do cartão
+            {paymentMethod === "pix"
+              ? "Quase lá — escaneie o QR Code"
+              : "Quase lá — preencha os dados do cartão"}
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Total: <strong className="text-foreground">{brl(orderTotal)}</strong> · Pedido {orderId?.slice(0, 8).toUpperCase()}
+            Total: <strong className="text-foreground">{brl(orderTotal)}</strong>
+            {orderId && <> · Pedido {orderId.slice(0, 8).toUpperCase()}</>}
           </p>
           <div className="mt-6">
-            {cardClientSecret ? (
+            {clientSecret ? (
               <EmbeddedCheckoutProvider
                 stripe={getStripe()}
-                options={{ clientSecret: cardClientSecret }}
+                options={{ clientSecret }}
               >
                 <EmbeddedCheckout />
               </EmbeddedCheckoutProvider>
@@ -416,88 +419,6 @@ function ComprarCheckoutPage() {
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             )}
-          </div>
-        </section>
-      ) : (
-        <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
-            Passo 3 de 3 · Pagamento via PIX
-          </p>
-          <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
-            Quase lá — pague agora
-          </h2>
-
-          <div className="mt-6 rounded-2xl border border-ember/30 bg-ember/5 p-6 text-center">
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              Valor a pagar
-            </p>
-            <p className="mt-1 font-display text-4xl font-black text-ember">
-              {brl(orderTotal)}
-            </p>
-          </div>
-
-          <div className="mt-6 flex justify-center">
-            <img
-              src="/pix-qr.png"
-              alt="QR Code PIX"
-              className="h-72 w-72 rounded-2xl border border-border bg-white object-contain shadow-soft"
-            />
-          </div>
-
-          <div className="mt-6 space-y-4">
-            <div className="rounded-xl border border-border bg-background p-4">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Chave PIX (CNPJ)
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                <p className="flex-1 min-w-0 break-all font-mono text-lg font-semibold text-foreground">
-                  {PIX_KEY_FORMATTED}
-                </p>
-                <button
-                  onClick={copyKey}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:border-ember hover:text-ember transition-colors"
-                >
-                  {copied ? (
-                    <><CheckCheck className="h-3.5 w-3.5 text-green-600" /> Copiado!</>
-                  ) : (
-                    <><Copy className="h-3.5 w-3.5" /> Copiar</>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {orderId && (
-              <div className="rounded-xl border border-border bg-background p-4">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                  Código do pedido
-                </p>
-                <p className="mt-1 font-mono text-sm text-foreground">{orderId.slice(0, 8).toUpperCase()}</p>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-6 rounded-xl bg-secondary/60 p-4 text-sm text-muted-foreground space-y-1">
-            <p>1. Abra seu app de banco e escaneie o QR code acima (ou use a chave CNPJ).</p>
-            <p>2. <strong>Digite manualmente o valor do pedido: {brl(orderTotal)}</strong> — este QR não tem valor pré-definido.</p>
-            <p>3. Conclua o pagamento.</p>
-            <p>4. Envie a confirmação da compra via WhatsApp para finalizarmos o pedido.</p>
-          </div>
-
-          <div className="mt-6 flex flex-wrap gap-3">
-            <a
-              href={whatsappLink()}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-green-600 px-7 py-3.5 text-sm font-semibold text-white hover:bg-green-700 transition-colors"
-            >
-              Enviar Confirmação de Compra
-            </a>
-            <Link
-              to="/minha-conta"
-              className="inline-flex items-center gap-2 rounded-full border border-ember px-7 py-3.5 text-sm font-semibold text-ember hover:bg-ember hover:text-ember-foreground transition-colors"
-            >
-              Ver meus pedidos
-            </Link>
           </div>
         </section>
       )}
