@@ -62,7 +62,7 @@ serve(async (req) => {
           await supabase
             .from("orders")
             .update({
-              status: "preparando",
+              status: "paid",
               stripe_payment_intent_id: session.payment_intent ?? null,
               updated_at: new Date().toISOString(),
             })
