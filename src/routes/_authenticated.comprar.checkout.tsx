@@ -1,15 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, FormEvent } from "react";
-import { Loader2, Search, MapPin, Copy, CheckCheck, QrCode, CreditCard } from "lucide-react";
+import { Loader2, Search, MapPin, QrCode, CreditCard } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart, brl } from "@/lib/cart";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchProfile } from "@/lib/profile";
 import { EmbeddedCheckoutProvider, EmbeddedCheckout } from "@stripe/react-stripe-js";
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
-
-const PIX_KEY = "66671353000121";
-const PIX_KEY_FORMATTED = "66.671.353/0001-21";
 
 export const Route = createFileRoute("/_authenticated/comprar/checkout")({
   head: () => ({
@@ -39,13 +36,12 @@ function ComprarCheckoutPage() {
   const { items, totalCents, clearCart } = useCart();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState<"shipping" | "address" | "pix" | "card">("shipping");
+  const [step, setStep] = useState<"shipping" | "address" | "pay">("shipping");
   const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
-  const [cardClientSecret, setCardClientSecret] = useState<string | null>(null);
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const [profile, setProfile] = useState<ProfileData>({
     full_name: "", cpf: "", phone: "",
@@ -58,12 +54,9 @@ function ComprarCheckoutPage() {
   const [shipping, setShipping] = useState<"retirada" | "entrega">("retirada");
   const [orderId, setOrderId] = useState<string | null>(null);
   const [orderTotal, setOrderTotal] = useState(0);
-  const [orderItemsSnapshot, setOrderItemsSnapshot] = useState<typeof items>([]);
-  const [orderShipping, setOrderShipping] = useState<"retirada" | "entrega">("retirada");
-  const [orderProfileSnapshot, setOrderProfileSnapshot] = useState<ProfileData | null>(null);
 
   useEffect(() => {
-    if (!loading && items.length === 0 && step !== "pix" && step !== "card") {
+    if (!loading && items.length === 0 && step !== "pay") {
       navigate({ to: "/produtos" });
     }
   }, [items, loading, step]);
@@ -186,73 +179,32 @@ function ComprarCheckoutPage() {
 
     setOrderId(newOrderId ?? `LOCAL-${Date.now().toString(36).toUpperCase()}`);
     setOrderTotal(orderTotalCents);
-    setOrderItemsSnapshot(items);
-    setOrderShipping(shipping);
-    setOrderProfileSnapshot(profile);
 
-    if (paymentMethod === "card") {
-      if (!newOrderId) {
-        setSaving(false);
-        setError("Não conseguimos registrar seu pedido. Tente novamente ou pague via PIX.");
-        return;
-      }
-      try {
-        const { data, error: fnError } = await supabase.functions.invoke("create-order-checkout", {
-          body: {
-            order_id: newOrderId,
-            payment_method: "card",
-            environment: getStripeEnvironment(),
-            returnUrl: `${window.location.origin}/pedido/sucesso?session_id={CHECKOUT_SESSION_ID}`,
-          },
-        });
-        if (fnError || !data?.clientSecret) {
-          throw new Error(fnError?.message || "Falha ao iniciar pagamento com cartão");
-        }
-        setCardClientSecret(data.clientSecret);
-        clearCart();
-        setStep("card");
-      } catch (e) {
-        setError((e as Error).message);
-      } finally {
-        setSaving(false);
-      }
+    if (!newOrderId) {
+      setSaving(false);
+      setError("Não conseguimos registrar seu pedido. Tente novamente em instantes.");
       return;
     }
-
-    setSaving(false);
-    clearCart();
-    setStep("pix");
-  };
-
-  const whatsappLink = () => {
-    const p = orderProfileSnapshot;
-    const itemsText = orderItemsSnapshot
-      .map((it) => `• ${it.productName} — ${it.label} × ${it.quantity} (${brl(it.price_cents * it.quantity)})`)
-      .join("\n");
-    const addressLine = p
-      ? `${p.street}, ${p.number}${p.complement ? " " + p.complement : ""} — ${p.neighborhood}, ${p.city}/${p.state} — CEP ${p.zip_code}`
-      : "—";
-    const msg = `Olá! Acabei de fazer um pedido na loja Ordo.
-
-*Pedido:* ${orderId ?? "—"}
-*Total:* ${brl(orderTotal)}
-
-*Itens:*
-${itemsText}
-
-*Entrega:* ${orderShipping === "retirada" ? "Retirada no Faria Lima Plaza" : `Endereço: ${addressLine}`}
-
-*Nome:* ${p?.full_name ?? "—"}
-*CPF:* ${p?.cpf ?? "—"}
-
-Já vou fazer o PIX!`;
-    return `https://wa.me/5541991062525?text=${encodeURIComponent(msg)}`;
-  };
-
-  const copyKey = () => {
-    navigator.clipboard.writeText(PIX_KEY);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 3000);
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke("create-order-checkout", {
+        body: {
+          order_id: newOrderId,
+          payment_method: paymentMethod,
+          environment: getStripeEnvironment(),
+          returnUrl: `${window.location.origin}/pedido/sucesso?session_id={CHECKOUT_SESSION_ID}`,
+        },
+      });
+      if (fnError || !data?.clientSecret) {
+        throw new Error(fnError?.message || "Falha ao iniciar pagamento");
+      }
+      setClientSecret(data.clientSecret);
+      clearCart();
+      setStep("pay");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (loading) {
@@ -263,7 +215,7 @@ Já vou fazer o PIX!`;
     );
   }
 
-  if (items.length === 0 && step !== "pix" && step !== "card") return null;
+  if (items.length === 0 && step !== "pay") return null;
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 md:py-20">
@@ -277,7 +229,7 @@ Já vou fazer o PIX!`;
       </div>
 
       {/* Order summary */}
-      {step !== "pix" && step !== "card" && (
+      {step !== "pay" && (
         <section className="mb-6 rounded-2xl border border-border bg-card p-5 shadow-soft">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">Resumo</p>
           <ul className="mt-3 space-y-2">
