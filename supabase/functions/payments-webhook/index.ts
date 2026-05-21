@@ -67,7 +67,7 @@ serve(async (req) => {
               updated_at: new Date().toISOString(),
             })
             .eq("id", orderId)
-            .eq("status", "pending");
+            .in("status", ["pending", "pending_payment"]);
           console.log("order paid:", orderId);
         } else {
           console.log("checkout completed (subscription):", session.id);
