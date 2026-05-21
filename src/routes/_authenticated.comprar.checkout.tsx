@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, Search, MapPin, QrCode, CreditCard } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCart, brl } from "@/lib/cart";
@@ -36,7 +36,7 @@ function ComprarCheckoutPage() {
   const { items, totalCents, clearCart } = useCart();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState<"shipping" | "address" | "pay">("shipping");
+  const [step, setStep] = useState<"shipping" | "address">("shipping");
   const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -56,10 +56,10 @@ function ComprarCheckoutPage() {
   const [orderTotal, setOrderTotal] = useState(0);
 
   useEffect(() => {
-    if (!loading && items.length === 0 && step !== "pay") {
+    if (!loading && items.length === 0 && !clientSecret) {
       navigate({ to: "/produtos" });
     }
-  }, [items, loading, step]);
+  }, [items, loading, clientSecret]);
 
   useEffect(() => {
     if (!user) return;
@@ -107,8 +107,7 @@ function ComprarCheckoutPage() {
     }
   };
 
-  const handleAddressSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const validateAddress = (): boolean => {
     setError(null);
     const required: (keyof ProfileData)[] = shipping === "entrega"
       ? ["full_name", "cpf", "phone", "zip_code", "street", "number", "neighborhood", "city", "state"]
@@ -116,12 +115,20 @@ function ComprarCheckoutPage() {
     const missing = required.filter((f) => !profile[f]?.trim());
     if (missing.length > 0) {
       setError("Preencha todos os campos obrigatórios.");
-      return;
+      return false;
     }
-    void confirmAndProceed();
+    return true;
   };
 
-  const confirmAndProceed = async () => {
+  const handlePaymentSelect = (method: "pix" | "card") => {
+    setPaymentMethod(method);
+    setClientSecret(null);
+    setError(null);
+    if (!validateAddress()) return;
+    void confirmAndProceed(method);
+  };
+
+  const confirmAndProceed = async (method: "pix" | "card") => {
     setSaving(true);
     setError(null);
 
@@ -146,7 +153,7 @@ function ComprarCheckoutPage() {
           shipping_service: shipping === "retirada" ? "Retirada — Faria Lima Plaza" : "Valor fixo para todo o Brasil. Entre em contato para combinar os detalhes.",
           subtotal_cents: totalCents,
           total_cents: orderTotalCents,
-          payment_method: paymentMethod,
+          payment_method: method,
           ship_full_name: profile.full_name,
           ship_phone: profile.phone,
           ship_cpf: profile.cpf,
@@ -189,7 +196,7 @@ function ComprarCheckoutPage() {
       const { data, error: fnError } = await supabase.functions.invoke("create-order-checkout", {
         body: {
           order_id: newOrderId,
-          payment_method: paymentMethod,
+          payment_method: method,
           environment: getStripeEnvironment(),
           returnUrl: `${window.location.origin}/pedido/sucesso?session_id={CHECKOUT_SESSION_ID}`,
         },
@@ -199,7 +206,6 @@ function ComprarCheckoutPage() {
       }
       setClientSecret(data.clientSecret);
       clearCart();
-      setStep("pay");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -215,7 +221,7 @@ function ComprarCheckoutPage() {
     );
   }
 
-  if (items.length === 0 && step !== "pay") return null;
+  if (items.length === 0 && !clientSecret) return null;
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 md:py-20">
@@ -229,7 +235,7 @@ function ComprarCheckoutPage() {
       </div>
 
       {/* Order summary */}
-      {step !== "pay" && (
+      {!clientSecret && (
         <section className="mb-6 rounded-2xl border border-border bg-card p-5 shadow-soft">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">Resumo</p>
           <ul className="mt-3 space-y-2">
@@ -291,7 +297,7 @@ function ComprarCheckoutPage() {
       ) : step === "address" ? (
         <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
-            Passo 2 de 3 · {shipping === "entrega" ? "Endereço e contato" : "Seus dados de contato"}
+            Passo 2 de 2 · {shipping === "entrega" ? "Endereço, contato e pagamento" : "Seus dados de contato e pagamento"}
           </p>
           <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
             {shipping === "entrega" ? "Para onde enviamos?" : "Como te chamamos?"}
@@ -299,13 +305,13 @@ function ComprarCheckoutPage() {
 
           <button
             type="button"
-            onClick={() => setStep("shipping")}
+            onClick={() => { setClientSecret(null); setStep("shipping"); }}
             className="mt-3 text-xs text-muted-foreground hover:text-ember"
           >
             ← Alterar forma de entrega
           </button>
 
-          <form onSubmit={handleAddressSubmit} className="mt-8 space-y-6">
+          <div className="mt-8 space-y-6">
             <div className="grid gap-4 md:grid-cols-2">
               <Field label="Nome completo" value={profile.full_name} onChange={(v) => setProfile({ ...profile, full_name: v })} required className="md:col-span-2" />
               <Field label="CPF" value={profile.cpf} onChange={(v) => setProfile({ ...profile, cpf: v })} placeholder="000.000.000-00" required />
@@ -361,68 +367,74 @@ function ComprarCheckoutPage() {
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                 Forma de pagamento
               </p>
-              <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${paymentMethod === "pix" ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}>
-                <input type="radio" name="payment" value="pix" checked={paymentMethod === "pix"} onChange={() => setPaymentMethod("pix")} className="accent-ember" />
-                <QrCode className="h-4 w-4 text-ember shrink-0" />
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-foreground">PIX</p>
-                  <p className="text-xs text-muted-foreground">QR Code gerado na hora · confirmação automática.</p>
-                </div>
-              </label>
-              <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${paymentMethod === "card" ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}>
-                <input type="radio" name="payment" value="card" checked={paymentMethod === "card"} onChange={() => setPaymentMethod("card")} className="accent-ember" />
-                <CreditCard className="h-4 w-4 text-ember shrink-0" />
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-foreground">Cartão de crédito</p>
-                  <p className="text-xs text-muted-foreground">Até 12x — juros do parcelamento aplicados pela bandeira.</p>
-                </div>
-              </label>
+              <PaymentOption
+                method="pix"
+                icon={<QrCode className="h-4 w-4 text-ember shrink-0" />}
+                title="PIX"
+                description="QR Code gerado na hora · confirmação automática."
+                selected={paymentMethod === "pix"}
+                onSelect={() => handlePaymentSelect("pix")}
+                saving={saving && paymentMethod === "pix"}
+                clientSecret={paymentMethod === "pix" ? clientSecret : null}
+              />
+              <PaymentOption
+                method="card"
+                icon={<CreditCard className="h-4 w-4 text-ember shrink-0" />}
+                title="Cartão de crédito"
+                description="Até 12x — juros do parcelamento aplicados pela bandeira."
+                selected={paymentMethod === "card"}
+                onSelect={() => handlePaymentSelect("card")}
+                saving={saving && paymentMethod === "card"}
+                clientSecret={paymentMethod === "card" ? clientSecret : null}
+              />
             </div>
 
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-full bg-ember px-7 py-3.5 text-sm font-semibold text-ember-foreground hover:scale-[1.02] disabled:opacity-60"
-            >
-              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              {paymentMethod === "card" ? "Pagar com cartão" : "Gerar PIX"}
-            </button>
             <p className="text-xs text-muted-foreground">
               Pagamento processado com segurança pela Stripe.
+              {orderId && clientSecret && <> · Pedido {orderId.slice(0, 8).toUpperCase()} · Total {brl(orderTotal)}</>}
             </p>
-          </form>
-        </section>
-      ) : (
-        <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
-            Passo 3 de 3 · {paymentMethod === "pix" ? "Pagamento via PIX" : "Pagamento com cartão"}
-          </p>
-          <h2 className="mt-3 font-display text-2xl font-bold text-foreground">
-            {paymentMethod === "pix"
-              ? "Quase lá — escaneie o QR Code"
-              : "Quase lá — preencha os dados do cartão"}
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Total: <strong className="text-foreground">{brl(orderTotal)}</strong>
-            {orderId && <> · Pedido {orderId.slice(0, 8).toUpperCase()}</>}
-          </p>
-          <div className="mt-6">
-            {clientSecret ? (
-              <EmbeddedCheckoutProvider
-                stripe={getStripe()}
-                options={{ clientSecret }}
-              >
-                <EmbeddedCheckout />
-              </EmbeddedCheckoutProvider>
-            ) : (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-              </div>
-            )}
           </div>
         </section>
-      )}
+      ) : null}
 
+    </div>
+  );
+}
+
+function PaymentOption({
+  icon, title, description, selected, onSelect, saving, clientSecret,
+}: {
+  method: "pix" | "card";
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  selected: boolean;
+  onSelect: () => void;
+  saving: boolean;
+  clientSecret: string | null;
+}) {
+  return (
+    <div className={`rounded-xl border transition-colors ${selected ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}>
+      <button
+        type="button"
+        onClick={onSelect}
+        className="flex w-full cursor-pointer items-center gap-3 p-4 text-left"
+      >
+        <span className={`h-4 w-4 shrink-0 rounded-full border-2 ${selected ? "border-ember bg-ember" : "border-muted-foreground/40"}`} />
+        {icon}
+        <span className="flex-1">
+          <span className="block text-sm font-semibold text-foreground">{title}</span>
+          <span className="block text-xs text-muted-foreground">{description}</span>
+        </span>
+        {saving && <Loader2 className="h-4 w-4 animate-spin text-ember" />}
+      </button>
+      {selected && clientSecret && (
+        <div className="border-t border-ember/20 p-4">
+          <EmbeddedCheckoutProvider stripe={getStripe()} options={{ clientSecret }}>
+            <EmbeddedCheckout />
+          </EmbeddedCheckoutProvider>
+        </div>
+      )}
     </div>
   );
 }
