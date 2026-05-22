@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { CheckCircle2 } from "lucide-react";
 
-type SuccessSearch = { session_id?: string };
+type SuccessSearch = { session_id?: string; plan?: string };
 
 export const Route = createFileRoute("/assinatura/sucesso")({
   validateSearch: (search: Record<string, unknown>): SuccessSearch => ({
     session_id: typeof search.session_id === "string" ? search.session_id : undefined,
+    plan: typeof search.plan === "string" ? search.plan : undefined,
   }),
   head: () => ({
     meta: [

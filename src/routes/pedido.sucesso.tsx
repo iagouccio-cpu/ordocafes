@@ -10,12 +10,15 @@ export const Route = createFileRoute("/pedido/sucesso")({
   }),
   validateSearch: (search: Record<string, unknown>) => ({
     session_id: typeof search.session_id === "string" ? search.session_id : undefined,
+    order_id: typeof search.order_id === "string" ? search.order_id : undefined,
+    pending: search.pending === "1" || search.pending === 1,
   }),
   component: PedidoSucessoPage,
 });
 
 function PedidoSucessoPage() {
-  const { session_id } = Route.useSearch();
+  const { session_id, order_id, pending } = Route.useSearch();
+  const ref = order_id ?? session_id;
 
   return (
     <div className="mx-auto max-w-2xl px-5 py-16 md:py-24 text-center">
@@ -23,15 +26,16 @@ function PedidoSucessoPage() {
         <CheckCircle2 className="h-9 w-9 text-ember" />
       </div>
       <h1 className="mt-6 font-display text-3xl font-black text-foreground md:text-4xl">
-        Pagamento confirmado!
+        {pending ? "Pagamento em processamento" : "Pagamento confirmado!"}
       </h1>
       <p className="mt-4 text-base text-muted-foreground">
-        Recebemos seu pedido e já estamos preparando tudo com carinho. Você vai receber atualizações
-        por e-mail e WhatsApp.
+        {pending
+          ? "Recebemos seu pedido. Assim que o Mercado Pago confirmar o pagamento, avisamos por e-mail."
+          : "Recebemos seu pedido e já estamos preparando tudo com carinho. Você vai receber atualizações por e-mail e WhatsApp."}
       </p>
-      {session_id && (
+      {ref && (
         <p className="mt-3 font-mono text-xs text-muted-foreground/70">
-          Referência: {session_id.slice(0, 16)}…
+          Referência: {ref.slice(0, 16)}…
         </p>
       )}
       <div className="mt-10 flex flex-wrap justify-center gap-3">
