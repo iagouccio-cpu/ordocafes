@@ -5,8 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCart, brl } from "@/lib/cart";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchProfile } from "@/lib/profile";
-import { EmbeddedCheckoutProvider, EmbeddedCheckout } from "@stripe/react-stripe-js";
-import { getStripe, getStripeEnvironment } from "@/lib/stripe";
+import { getPaymentEnvironment } from "@/lib/payments-env";
 
 export const Route = createFileRoute("/_authenticated/comprar/checkout")({
   head: () => ({
@@ -37,8 +36,6 @@ function ComprarCheckoutPage() {
   const navigate = useNavigate();
 
   const [step, setStep] = useState<"shipping" | "address">("shipping");
-  const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,14 +49,12 @@ function ComprarCheckoutPage() {
   const [cepLoading, setCepLoading] = useState(false);
   const [cepError, setCepError] = useState<string | null>(null);
   const [shipping, setShipping] = useState<"retirada" | "entrega">("retirada");
-  const [orderId, setOrderId] = useState<string | null>(null);
-  const [orderTotal, setOrderTotal] = useState(0);
 
   useEffect(() => {
-    if (!loading && items.length === 0 && !clientSecret) {
+    if (!loading && items.length === 0) {
       navigate({ to: "/produtos" });
     }
-  }, [items, loading, clientSecret]);
+  }, [items, loading]);
 
   useEffect(() => {
     if (!user) return;
@@ -120,17 +115,10 @@ function ComprarCheckoutPage() {
     return true;
   };
 
-  const handlePaymentSelect = (method: "pix" | "card") => {
-    setPaymentMethod(method);
-    setClientSecret(null);
+  const handleProceedToPayment = async () => {
     setError(null);
     if (!validateAddress()) return;
-    void confirmAndProceed(method);
-  };
-
-  const confirmAndProceed = async (method: "pix" | "card") => {
     setSaving(true);
-    setError(null);
 
     await supabase.from("profiles").upsert(
       { user_id: user!.id, ...profile },
@@ -140,7 +128,6 @@ function ComprarCheckoutPage() {
     const shippingCostCents = shipping === "retirada" ? 0 : 2000;
     const orderTotalCents = totalCents + shippingCostCents;
 
-    // Tentamos persistir o pedido mas se RLS bloquear seguimos pro PIX mesmo assim
     let newOrderId: string | null = null;
     try {
       const { data: orderData } = await supabase
@@ -153,7 +140,7 @@ function ComprarCheckoutPage() {
           shipping_service: shipping === "retirada" ? "Retirada — Faria Lima Plaza" : "Valor fixo para todo o Brasil. Entre em contato para combinar os detalhes.",
           subtotal_cents: totalCents,
           total_cents: orderTotalCents,
-          payment_method: method,
+          payment_method: "mercadopago",
           ship_full_name: profile.full_name,
           ship_phone: profile.phone,
           ship_cpf: profile.cpf,
@@ -181,11 +168,8 @@ function ComprarCheckoutPage() {
         await supabase.from("order_items").insert(orderItemsPayload);
       }
     } catch {
-      // Ignora — vamos pro PIX com fallback de id local
+      // ignore
     }
-
-    setOrderId(newOrderId ?? `LOCAL-${Date.now().toString(36).toUpperCase()}`);
-    setOrderTotal(orderTotalCents);
 
     if (!newOrderId) {
       setSaving(false);
@@ -193,22 +177,20 @@ function ComprarCheckoutPage() {
       return;
     }
     try {
-      const { data, error: fnError } = await supabase.functions.invoke("create-order-checkout", {
+      const { data, error: fnError } = await supabase.functions.invoke("mercadopago-create-preference", {
         body: {
           order_id: newOrderId,
-          payment_method: method,
-          environment: getStripeEnvironment(),
-          returnUrl: `${window.location.origin}/pedido/sucesso?session_id={CHECKOUT_SESSION_ID}`,
+          environment: getPaymentEnvironment(),
         },
       });
-      if (fnError || !data?.clientSecret) {
+      if (fnError || !data?.init_point) {
         throw new Error(fnError?.message || "Falha ao iniciar pagamento");
       }
-      setClientSecret(data.clientSecret);
       clearCart();
+      // Redireciona para o Checkout Pro do Mercado Pago
+      window.location.href = data.init_point as string;
     } catch (e) {
       setError((e as Error).message);
-    } finally {
       setSaving(false);
     }
   };
@@ -221,7 +203,7 @@ function ComprarCheckoutPage() {
     );
   }
 
-  if (items.length === 0 && !clientSecret) return null;
+  if (items.length === 0) return null;
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 md:py-20">
@@ -235,8 +217,7 @@ function ComprarCheckoutPage() {
       </div>
 
       {/* Order summary */}
-      {!clientSecret && (
-        <section className="mb-6 rounded-2xl border border-border bg-card p-5 shadow-soft">
+      <section className="mb-6 rounded-2xl border border-border bg-card p-5 shadow-soft">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">Resumo</p>
           <ul className="mt-3 space-y-2">
             {items.map((it) => (
@@ -252,8 +233,7 @@ function ComprarCheckoutPage() {
             <span>Subtotal</span>
             <span>{brl(totalCents)}</span>
           </div>
-        </section>
-      )}
+      </section>
 
       {step === "shipping" ? (
         <section className="rounded-2xl border border-border bg-card p-6 shadow-soft md:p-8">
@@ -305,7 +285,7 @@ function ComprarCheckoutPage() {
 
           <button
             type="button"
-            onClick={() => { setClientSecret(null); setStep("shipping"); }}
+            onClick={() => setStep("shipping")}
             className="mt-3 text-xs text-muted-foreground hover:text-ember"
           >
             ← Alterar forma de entrega
@@ -363,78 +343,34 @@ function ComprarCheckoutPage() {
               <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>
             )}
 
-            <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                Forma de pagamento
+            <div className="rounded-xl border border-border bg-secondary/30 p-4">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">
+                Pagamento
               </p>
-              <PaymentOption
-                method="pix"
-                icon={<QrCode className="h-4 w-4 text-ember shrink-0" />}
-                title="PIX"
-                description="QR Code gerado na hora · confirmação automática."
-                selected={paymentMethod === "pix"}
-                onSelect={() => handlePaymentSelect("pix")}
-                saving={saving && paymentMethod === "pix"}
-                clientSecret={paymentMethod === "pix" ? clientSecret : null}
-              />
-              <PaymentOption
-                method="card"
-                icon={<CreditCard className="h-4 w-4 text-ember shrink-0" />}
-                title="Cartão de crédito"
-                description="Até 12x — juros do parcelamento aplicados pela bandeira."
-                selected={paymentMethod === "card"}
-                onSelect={() => handlePaymentSelect("card")}
-                saving={saving && paymentMethod === "card"}
-                clientSecret={paymentMethod === "card" ? clientSecret : null}
-              />
+              <div className="flex items-center gap-3 text-sm text-foreground">
+                <QrCode className="h-4 w-4 text-ember shrink-0" />
+                <CreditCard className="h-4 w-4 text-ember shrink-0" />
+                <span>PIX ou cartão (até 12x) — você escolhe na próxima tela.</span>
+              </div>
             </div>
 
+            <button
+              type="button"
+              onClick={handleProceedToPayment}
+              disabled={saving}
+              className="inline-flex items-center gap-2 rounded-full bg-ember px-7 py-3.5 text-sm font-semibold text-ember-foreground hover:scale-[1.02] disabled:opacity-60"
+            >
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              Continuar para pagamento — {brl(totalCents + (shipping === "retirada" ? 0 : 2000))}
+            </button>
+
             <p className="text-xs text-muted-foreground">
-              Pagamento processado com segurança pela Stripe.
-              {orderId && clientSecret && <> · Pedido {orderId.slice(0, 8).toUpperCase()} · Total {brl(orderTotal)}</>}
+              Pagamento processado com segurança pelo Mercado Pago.
             </p>
           </div>
         </section>
       ) : null}
 
-    </div>
-  );
-}
-
-function PaymentOption({
-  icon, title, description, selected, onSelect, saving, clientSecret,
-}: {
-  method: "pix" | "card";
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  selected: boolean;
-  onSelect: () => void;
-  saving: boolean;
-  clientSecret: string | null;
-}) {
-  return (
-    <div className={`rounded-xl border transition-colors ${selected ? "border-ember bg-ember/5" : "border-border hover:border-ember/40"}`}>
-      <button
-        type="button"
-        onClick={onSelect}
-        className="flex w-full cursor-pointer items-center gap-3 p-4 text-left"
-      >
-        <span className={`h-4 w-4 shrink-0 rounded-full border-2 ${selected ? "border-ember bg-ember" : "border-muted-foreground/40"}`} />
-        {icon}
-        <span className="flex-1">
-          <span className="block text-sm font-semibold text-foreground">{title}</span>
-          <span className="block text-xs text-muted-foreground">{description}</span>
-        </span>
-        {saving && <Loader2 className="h-4 w-4 animate-spin text-ember" />}
-      </button>
-      {selected && clientSecret && (
-        <div className="border-t border-ember/20 p-4">
-          <EmbeddedCheckoutProvider stripe={getStripe()} options={{ clientSecret }}>
-            <EmbeddedCheckout />
-          </EmbeddedCheckoutProvider>
-        </div>
-      )}
     </div>
   );
 }
