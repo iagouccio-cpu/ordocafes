@@ -2,9 +2,9 @@ import { createFileRoute, useSearch, Link } from "@tanstack/react-router";
 import { useEffect, useState, FormEvent } from "react";
 import { Loader2, Search } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { StripeEmbeddedCheckout } from "@/components/StripeEmbeddedCheckout";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchProfile, isProfileComplete, ShippingProfile } from "@/lib/profile";
+import { getPaymentEnvironment } from "@/lib/payments-env";
 
 type CheckoutSearch = { plan?: "amber_mensal" | "amber_anual" };
 
@@ -48,6 +48,8 @@ function CheckoutPage() {
   const [cepLoading, setCepLoading] = useState(false);
   const [cepError, setCepError] = useState<string | null>(null);
   const [showPayment, setShowPayment] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -215,12 +217,52 @@ function CheckoutPage() {
             Passo 2 de 2 · Pagamento
           </p>
           {user && (
-            <StripeEmbeddedCheckout
-              priceId={plan}
-              customerEmail={user.email}
-              userId={user.id}
-              returnUrl={`${window.location.origin}/assinatura/sucesso?session_id={CHECKOUT_SESSION_ID}`}
-            />
+            <div className="space-y-4 p-3 md:p-0">
+              <p className="text-sm text-muted-foreground">
+                Assinatura recorrente cobrada no cartão de crédito.
+                Frete será cobrado separadamente a cada renovação.
+              </p>
+              <button
+                type="button"
+                disabled={redirecting}
+                onClick={async () => {
+                  setRedirecting(true);
+                  setPaymentError(null);
+                  try {
+                    const { data, error: fnError } = await supabase.functions.invoke(
+                      "mercadopago-create-preapproval",
+                      {
+                        body: {
+                          plan_id: plan,
+                          environment: getPaymentEnvironment(),
+                        },
+                      },
+                    );
+                    if (fnError || !data?.init_point) {
+                      throw new Error(
+                        fnError?.message || "Falha ao iniciar assinatura",
+                      );
+                    }
+                    window.location.href = data.init_point as string;
+                  } catch (e) {
+                    setPaymentError((e as Error).message);
+                    setRedirecting(false);
+                  }
+                }}
+                className="inline-flex items-center gap-2 rounded-full bg-ember px-7 py-3.5 text-sm font-semibold text-ember-foreground hover:scale-[1.02] disabled:opacity-60"
+              >
+                {redirecting && <Loader2 className="h-4 w-4 animate-spin" />}
+                Assinar via Mercado Pago
+              </button>
+              {paymentError && (
+                <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                  {paymentError}
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Você será redirecionado para o Mercado Pago para autorizar a cobrança recorrente.
+              </p>
+            </div>
           )}
         </div>
       )}
