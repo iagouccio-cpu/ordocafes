@@ -189,7 +189,10 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          mercadopago_payment_id: string | null
+          mercadopago_preference_id: string | null
           notes: string | null
+          payment_environment: string
           payment_method: string | null
           ship_city: string | null
           ship_complement: string | null
@@ -216,7 +219,10 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          mercadopago_payment_id?: string | null
+          mercadopago_preference_id?: string | null
           notes?: string | null
+          payment_environment?: string
           payment_method?: string | null
           ship_city?: string | null
           ship_complement?: string | null
@@ -243,7 +249,10 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          mercadopago_payment_id?: string | null
+          mercadopago_preference_id?: string | null
           notes?: string | null
+          payment_environment?: string
           payment_method?: string | null
           ship_city?: string | null
           ship_complement?: string | null
@@ -459,6 +468,53 @@ export type Database = {
           },
         ]
       }
+      subscription_shipping_charges: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          id: string
+          mercadopago_payment_id: string | null
+          payment_environment: string
+          period_start: string
+          status: string
+          subscription_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          id?: string
+          mercadopago_payment_id?: string | null
+          payment_environment?: string
+          period_start: string
+          status?: string
+          subscription_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          id?: string
+          mercadopago_payment_id?: string | null
+          payment_environment?: string
+          period_start?: string
+          status?: string
+          subscription_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_shipping_charges_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           cancel_at_period_end: boolean | null
@@ -467,6 +523,8 @@ export type Database = {
           current_period_start: string | null
           environment: string
           id: string
+          mercadopago_payer_id: string | null
+          mercadopago_preapproval_id: string | null
           price_id: string
           product_id: string
           status: string
@@ -482,6 +540,8 @@ export type Database = {
           current_period_start?: string | null
           environment?: string
           id?: string
+          mercadopago_payer_id?: string | null
+          mercadopago_preapproval_id?: string | null
           price_id: string
           product_id: string
           status?: string
@@ -497,6 +557,8 @@ export type Database = {
           current_period_start?: string | null
           environment?: string
           id?: string
+          mercadopago_payer_id?: string | null
+          mercadopago_preapproval_id?: string | null
           price_id?: string
           product_id?: string
           status?: string
