@@ -18,9 +18,6 @@ verify_jwt = false
 [functions.calculate-shipping]
 verify_jwt = false
 
-[functions.mercadopago-create-preference]
-verify_jwt = false
-
 [functions.mercadopago-create-preapproval]
 verify_jwt = false
 

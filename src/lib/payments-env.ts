@@ -1,5 +1,5 @@
-// Detects which Mercado Pago environment to use.
-// Sandbox in dev/preview; live only on the production domain.
+// Detects which payment environment to use (sandbox vs live).
+// Sandbox in dev/preview; live only on production domains.
 
 export type PaymentEnvironment = "sandbox" | "live";
 
