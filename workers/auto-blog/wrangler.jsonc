@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ordo-auto-blog",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-09-24",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Variáveis públicas (não-secretas)
+  "vars": {
+    "SUPABASE_URL": "https://meagesjanemmxathxxcr.supabase.co"
+  },
+
+  // Cron: seg, qua e sex às 12:00 UTC = 09:00 BRT
+  "triggers": {
+    "crons": ["0 12 * * 2", "0 12 * * 4", "0 12 * * 6"]
+  },
+
+  // Logs e observabilidade
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
+  }
+
+  // Secrets (adicionar via Cloudflare Dashboard ou wrangler secret put):
+  //   ANTHROPIC_API_KEY
+  //   SUPABASE_SERVICE_ROLE_KEY
+}
