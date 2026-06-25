@@ -21,6 +21,6 @@ jobs:
           version: latest
 
       - name: Deploy all Edge Functions
-        run: supabase functions deploy --project-ref lbfywbsvoncqxsyruhdy --use-api
+        run: supabase functions deploy --project-ref meagesjanemmxathxxcr --use-api
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

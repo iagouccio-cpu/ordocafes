@@ -90,7 +90,7 @@ serve(async (req) => {
     // Busca pedido completo
     const { data: order, error: orderErr } = await admin
       .from("orders")
-      .select("*, order_items(id, quantity, product_name, variant_label)")
+      .select("*, order_items(id, quantity, product_name, variant_label, unit_price_cents)")
       .eq("id", order_id)
       .single();
 
@@ -107,10 +107,15 @@ serve(async (req) => {
     };
 
     // Busca dados do remetente direto da conta ME
-    const meUserRes = await fetch(`${ME_BASE}/api/v2/me/user`, { headers: meHeaders });
+    const meUserRes = await fetch(`${ME_BASE}/api/v2/me`, { headers: meHeaders });
+    if (!meUserRes.ok) {
+      const bodyText = await meUserRes.text();
+      console.error("ME /me error:", meUserRes.status, bodyText.slice(0, 300));
+      return new Response(JSON.stringify({ error: "Token Melhor Envio inválido ou sem escopo (precisa de users-read). Reautorize o app.", status: meUserRes.status, detail: bodyText.slice(0, 500) }), { status: 502, headers: corsHeaders });
+    }
     const meUser = await meUserRes.json();
     const fromDocument = meUser.document?.replace(/\D/g, "") ?? "";
-    const fromPhone = meUser.phone?.replace(/\D/g, "") ?? meUser.cellphone?.replace(/\D/g, "") ?? "";
+    const fromPhone = meUser.phone?.phone?.replace(/\D/g, "") ?? meUser.cellphone?.replace(/\D/g, "") ?? "";
     const fromEmail = meUser.email ?? "contato@ordocafes.com.br";
 
     const fromCep = (Deno.env.get("ME_FROM_CEP") ?? "05421000").replace(/\D/g, "");
@@ -149,7 +154,7 @@ serve(async (req) => {
       products: (order.order_items ?? []).map((it: any) => ({
         name: it.variant_label || it.product_name,
         quantity: it.quantity,
-        unitary_value: 0,
+        unitary_value: Math.max((it.unit_price_cents ?? 0) / 100, 1),
       })),
       volumes: [{
         height: 7,
