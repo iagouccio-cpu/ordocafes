@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { CheckCircle2 } from "lucide-react";
+import { useCart } from "@/lib/cart";
 
 export const Route = createFileRoute("/pedido/sucesso")({
   head: () => ({
@@ -18,7 +20,16 @@ export const Route = createFileRoute("/pedido/sucesso")({
 
 function PedidoSucessoPage() {
   const { session_id, order_id, pending } = Route.useSearch();
+  const { clearCart } = useCart();
   const ref = order_id ?? session_id;
+
+  useEffect(() => {
+    (window as any).fbq?.("track", "Purchase", {
+      value: 0,
+      currency: "BRL",
+    });
+    clearCart();
+  }, []);
 
   return (
     <div className="mx-auto max-w-2xl px-5 py-16 md:py-24 text-center">
@@ -30,7 +41,7 @@ function PedidoSucessoPage() {
       </h1>
       <p className="mt-4 text-base text-muted-foreground">
         {pending
-          ? "Recebemos seu pedido. Assim que o Mercado Pago confirmar o pagamento, avisamos por e-mail."
+          ? "Recebemos seu pedido. Assim que o pagamento for confirmado, avisamos por e-mail."
           : "Recebemos seu pedido e já estamos preparando tudo com carinho. Você vai receber atualizações por e-mail e WhatsApp."}
       </p>
       {ref && (

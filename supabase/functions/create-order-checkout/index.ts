@@ -40,35 +40,85 @@ serve(async (req) => {
     }
 
     // Load order + items + variants
+    console.log("Looking for order", { order_id, user_id: user.id });
+
     const { data: order, error: orderErr } = await supabase
       .from("orders")
-      .select("*, order_items(*, product_variants(price_cents))")
+      .select("*, order_items(*)")
       .eq("id", order_id)
       .eq("user_id", user.id)
       .in("status", ["pending", "pending_payment"])
       .maybeSingle();
+    console.log("Order lookup:", { found: !!order, orderErr: orderErr?.message });
 
     if (orderErr || !order) {
-      return new Response(JSON.stringify({ error: "Pedido não encontrado ou já processado" }), {
-        status: 404,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({ error: `Pedido não encontrado ou já processado${orderErr ? `: ${orderErr.message}` : ""}` }),
+        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
     }
 
     const env = ((environment as string) || "sandbox") as StripeEnv;
     const stripe = createStripeClient(env);
 
-    // Build line items from order_items
-    const lineItems = (order.order_items as any[]).map((item: any) => ({
-      price_data: {
-        currency: "brl",
-        unit_amount: item.unit_price_cents,
-        product_data: {
-          name: `${item.product_name ?? "Produto"} — ${item.variant_label ?? ""}`.trim(),
+    // ── Busca preços reais do banco — nunca confiar nos valores do cliente ──
+    const adminClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SERVICE_ROLE_KEY")!,
+    );
+    const orderItemsArr = (order.order_items as any[]) ?? [];
+    console.log("order_items count:", orderItemsArr.length);
+
+    const variantIds = orderItemsArr.map((i: any) => i.variant_id).filter(Boolean);
+    const { data: variants } = await adminClient
+      .from("product_variants")
+      .select("id, price_cents")
+      .in("id", variantIds);
+    const priceMap: Record<string, number> = Object.fromEntries(
+      (variants ?? []).map((v: any) => [v.id, v.price_cents]),
+    );
+
+    let lineItems: any[];
+
+    if (orderItemsArr.length > 0) {
+      lineItems = orderItemsArr
+        .filter((item: any) => item.quantity > 0)
+        .map((item: any) => {
+          const realPrice = priceMap[item.variant_id] ?? item.unit_price_cents;
+          return {
+            price_data: {
+              currency: "brl",
+              unit_amount: Math.round(realPrice),
+              product_data: {
+                name: `${item.product_name ?? "Produto"} — ${item.variant_label ?? ""}`.trim(),
+              },
+            },
+            quantity: item.quantity,
+          };
+        });
+    } else {
+      // Fallback: single line item (sem variant_id)
+      lineItems = [{
+        price_data: {
+          currency: "brl",
+          unit_amount: Math.round(order.subtotal_cents ?? order.total_cents),
+          product_data: { name: "Ordo Cafés — Pedido" },
         },
-      },
-      quantity: item.quantity,
-    }));
+        quantity: 1,
+      }];
+    }
+
+    if (lineItems.length === 0 || lineItems.every((l: any) => l.price_data.unit_amount <= 0)) {
+      return new Response(JSON.stringify({ error: "Pedido sem itens válidos" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Desconto: aplicado como cupom Stripe (amount_off) logo antes de criar a sessão.
+    // ⚠️ NUNCA como line item negativo — o Stripe rejeita unit_amount < 0
+    // com "Invalid non-negative integer", quebrando o checkout no cartão.
+    const discountCents: number = Math.round(order.discount_cents ?? 0);
 
     // Add shipping as a separate line item if applicable
     const shippingCents = order.shipping_cents ?? order.shipping_cost_cents ?? 0;
@@ -76,7 +126,7 @@ serve(async (req) => {
       lineItems.push({
         price_data: {
           currency: "brl",
-          unit_amount: shippingCents,
+          unit_amount: Math.round(shippingCents),
           product_data: {
             name: `Frete — ${order.shipping_service ?? "Entrega"}`,
           },
@@ -86,28 +136,48 @@ serve(async (req) => {
     }
 
     const origin = req.headers.get("origin") ?? "https://ordocafes.com.br";
-    const methodTypes = payment_method === "pix" ? ["pix"] : ["card"];
-    const session = await stripe.checkout.sessions.create({
+    const effectiveReturnUrl = returnUrl || `${origin}/pedido/sucesso?session_id={CHECKOUT_SESSION_ID}`;
+
+    console.log("Creating Stripe session", {
+      env,
+      payment_method,
+      lineItemsCount: lineItems.length,
+      returnUrl: effectiveReturnUrl,
+    });
+
+    // For PIX: explicit payment_method_types; for card: let Stripe manage automatically
+    const sessionParams: Parameters<typeof stripe.checkout.sessions.create>[0] = {
       line_items: lineItems,
       mode: "payment",
-      payment_method_types: methodTypes,
       ui_mode: "embedded",
-      return_url:
-        returnUrl || `${origin}/pedido/sucesso?session_id={CHECKOUT_SESSION_ID}`,
+      return_url: effectiveReturnUrl,
       customer_email: user.email,
-      metadata: {
-        order_id,
-        user_id: user.id,
-      },
-      ...(payment_method !== "pix" && {
-        payment_method_options: {
-          card: {
-            installments: { enabled: true },
-            request_three_d_secure: "automatic",
-          },
-        },
-      }),
-    });
+      metadata: { order_id, user_id: user.id },
+    };
+
+    (sessionParams as any).payment_method_types = payment_method === "pix" ? ["pix"] : ["card"];
+
+    // Desconto via cupom Stripe (substitui o antigo line item negativo).
+    if (discountCents > 0) {
+      const itemsTotal = lineItems.reduce(
+        (sum: number, li: any) => sum + li.price_data.unit_amount * li.quantity,
+        0,
+      );
+      const amountOff = Math.min(discountCents, itemsTotal);
+      if (amountOff > 0) {
+        const coupon = await stripe.coupons.create({
+          amount_off: amountOff,
+          currency: "brl",
+          duration: "once",
+          name: "Desconto",
+        });
+        (sessionParams as any).discounts = [{ coupon: coupon.id }];
+      }
+    }
+
+    const session = await stripe.checkout.sessions.create(sessionParams);
+
+    console.log("Stripe session created", { sessionId: session.id, status: session.status });
 
     // Save session ID to order
     await supabase
@@ -119,9 +189,10 @@ serve(async (req) => {
       })
       .eq("id", order_id);
 
-    return new Response(JSON.stringify({ clientSecret: session.client_secret }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({ clientSecret: session.client_secret, sessionId: session.id }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
   } catch (e) {
     console.error("create-order-checkout error:", e);
     return new Response(JSON.stringify({ error: (e as Error).message }), {

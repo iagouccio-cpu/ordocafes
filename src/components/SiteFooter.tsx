@@ -42,7 +42,8 @@ export function SiteFooter() {
             <Instagram className="h-4 w-4" />
             @ordocafes
           </a>
-          <p className="mt-3 text-sm">iago.uccio@gmail.com</p>
+          <a href="mailto:iago.uccio@ordocafes.com.br" className="mt-3 block text-sm hover:text-ember">iago.uccio@ordocafes.com.br</a>
+          <a href="https://wa.me/5511991061986" target="_blank" rel="noreferrer" className="mt-2 block text-sm hover:text-ember">(11) 99106-1986</a>
         </div>
       </div>
 

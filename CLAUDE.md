@@ -1,189 +1,217 @@
-# CLAUDE.md
+# Ordo Cafés Especiais — Documentação do Projeto
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+## O que é este projeto
 
-## Project Overview
+Site oficial da Ordo Cafés Especiais (`ordocafes.com.br`). É um e-commerce completo de cafés especiais com:
+- Venda avulsa de produtos (Amber, Bloom, Drip)
+- Assinatura mensal/anual
+- Blog
+- Área do cliente
+- Painel administrativo
 
-**Ordo Cafés Especiais** — Portuguese-language specialty coffee site for Brazil. Sells single-shot products (Amber, Bloom, Drip) with variants (peso + moagem), runs a monthly subscription (Assinatura Amber), and has an admin backoffice for sales/customer/product management. Built on **TanStack Start (React 19 + Vite)** + **Supabase** + **Stripe** + **Cloudflare Workers**, scaffolded and managed by **Lovable**.
+---
 
-### Live URL
-Production: `ordocafes.com.br` (deployed via Lovable to Cloudflare Workers).
+## Páginas do site
 
-## Commands
+| Rota | O que é |
+|---|---|
+| `/` | Homepage com hero, produtos em destaque |
+| `/produtos` | Catálogo de cafés com seletor de peso e carrinho |
+| `/assinatura` | Planos de assinatura (mensal e anual) |
+| `/blog` | Lista de artigos |
+| `/blog/preparo` | Artigo: como preparar café |
+| `/blog/conservacao` | Artigo: como conservar café |
+| `/login` | Login por e-mail ou Google |
+| `/cadastro` | Criação de conta |
+| `/minha-conta` | Área logada do cliente |
+| `/comprar/checkout` | Finalização de compra avulsa (PIX ou cartão) |
+| `/assinatura/checkout` | Finalização de assinatura |
+| `/pedido/sucesso` | Confirmação de pedido (não indexado pelo Google) |
+| `/assinatura/sucesso` | Confirmação de assinatura (não indexado) |
+| `/admin` | Painel administrativo (não indexado) |
+| `/sitemap.xml` | Sitemap gerado automaticamente para SEO |
+
+---
+
+## Serviços externos
+
+### Supabase (banco de dados e autenticação)
+- **O que faz:** Guarda todos os dados (produtos, pedidos, usuários) e cuida do login
+- **Painel:** [supabase.com/dashboard](https://supabase.com/dashboard) → projeto "iagouccio-cpu's Project"
+- **Chaves:** A `anon key` (pública) está no código. A `service_role key` (secreta) está configurada no Cloudflare como secret.
+
+### Stripe (pagamentos)
+- **O que faz:** Processa pagamentos de cartão de crédito e gera o QR Code/chave PIX
+- **Painel:** [dashboard.stripe.com](https://dashboard.stripe.com)
+- **Modo:** Em produção (`ordocafes.com.br`) usa chaves `pk_live_...` automaticamente. Em desenvolvimento usa modo sandbox.
+
+### Cloudflare Workers (hospedagem)
+- **O que faz:** Hospeda o site — substitui o Lovable
+- **Painel:** [dash.cloudflare.com](https://dash.cloudflare.com) → Workers & Pages → `ordo-cafes`
+- **Domínio:** `ordocafes.com.br` com DNS gerenciado pelo Cloudflare
+- **Custo:** Plano gratuito (até 100.000 visitas/dia)
+
+### Google Analytics (GA4)
+- **ID:** `G-EKD42HK1N9`
+- **Onde está no código:** `src/routes/__root.tsx` — já configurado, funciona automaticamente
+- **Painel:** [analytics.google.com](https://analytics.google.com)
+
+### Google OAuth
+- **O que faz:** Permite login com conta Google
+- **Configurado em:** Google Cloud Console + Supabase Auth → Providers → Google
+- **Callback URL:** `https://lbfywbsvoncqxsyruhdy.supabase.co/auth/v1/callback`
+
+---
+
+## Como rodar o site localmente
+
+Precisa ter instalado: **Node.js** e **npm**.
 
 ```bash
-bun install          # Install deps (bun is the package manager)
-npm run dev          # Vite dev server on http://localhost:8080
-npm run build        # Production build (Cloudflare Workers target)
-npm run preview      # Preview production build
-npm run lint         # ESLint
-npm run format       # Prettier --write .
+# 1. Entrar na pasta do projeto
+cd "Z:\Ordo - Code Base"
+
+# 2. Instalar dependências (só na primeira vez)
+npm install
+
+# 3. Rodar em modo desenvolvimento
+npm run dev
 ```
 
-No automated test suite — verification is manual via browser + dev server.
+O site abre em `http://localhost:8080`.
 
-## Critical Constraint: Lovable-managed Project
+> **Atenção:** Em desenvolvimento, o Stripe opera em modo sandbox (pagamentos de mentira). Só vira modo real quando acessado em `ordocafes.com.br`.
 
-This project lives inside **Lovable's** Supabase + Cloudflare account. **You do not own the Supabase project (`lbfywbsvoncqxsyruhdy`).** Practical consequences:
+---
 
-- **You cannot deploy Edge Functions via `supabase functions deploy`** — every personal access token returns 403 because the project is in Lovable's org.
-- **The Supabase dashboard at `supabase.com/dashboard/project/lbfywbsvoncqxsyruhdy` returns "no access"**.
-- **The SQL editor accessed through Lovable's interface connects to a DIFFERENT database (preview/dev branch) than the frontend production DB** — schema changes applied there don't reach production. We verified this: SQL editor shows `shipping_cost_cents` but the production PostgREST cache only sees Lovable's `shipping_cents`.
-- **Lovable owns the prod schema.** The `supabase/migrations/` directory has both a hand-written migration (`20260510000000_ecommerce.sql`) and Lovable's auto-generated one (`20260510133210_*.sql`) — Lovable's is the one actually applied to production.
+## Como fazer deploy (publicar alterações)
 
-When you need backend changes that affect production:
-1. Use the Lovable chat (consumes credits) — Lovable's AI has prod DB access and can run SQL/deploy functions.
-2. Or work around it on the client side (see "Checkout fallback" below).
-
-## Architecture
-
-### Routing (TanStack Router — file-based)
-
-Routes in `src/routes/`. The `routeTree.gen.ts` is **auto-generated by Vite on dev/build — never edit it**. Renaming a route file requires restarting the dev server for the route tree to regenerate.
-
-Key routes:
-- `__root.tsx` — wraps with `<AuthProvider>`, `<CartProvider>`, `<SiteHeader>`, `<SiteFooter>`, `<PaymentTestModeBanner>`.
-- `index.tsx` — homepage.
-- `produtos.tsx` — e-commerce listing (was `/marketplace`, renamed). Queries `products` + `product_variants` from Supabase. Each `ProductCard` has weight (200g/500g) and grind (Moído/Grãos) selectors that filter variants client-side.
-- `_authenticated.tsx` — auth guard for child routes.
-- `_authenticated.admin.tsx` — admin guard. Currently checks by **email allowlist** (`ADMIN_EMAILS` constant) with fallback to `user_roles` table (see "Why email-based admin" below).
-- `_authenticated.comprar.checkout.tsx` — 2-step e-commerce checkout (address → PIX).
-- `_authenticated.minha-conta.tsx` — user profile + order history.
-- `_authenticated.assinatura.checkout.tsx` — subscription Stripe embedded checkout.
-- `login.tsx`, `cadastro.tsx` — auth pages. Google OAuth goes through Lovable's proxy at `/~oauth/initiate` which **only works in production** (404 on localhost).
-
-Routes export `export const Route = createFileRoute('...')({ head, beforeLoad, component })`. Use `beforeLoad()` for auth/role checks.
-
-### Authentication
-
-- Supabase Auth + Lovable OAuth proxy for Google.
-- `src/contexts/AuthContext.tsx` → `useAuth()` returns `{ user, session, loading, signOut }`.
-- On signup, a Supabase trigger inserts into `profiles` and assigns `user` role in `user_roles`.
-- **`src/integrations/lovable/index.ts` is Lovable-managed — do not edit.**
-
-#### Why email-based admin
-
-The `_authenticated.admin.tsx` and `SiteHeader.tsx` check admin via:
-```ts
-const ADMIN_EMAILS = ["iago.uccio@gmail.com", "iago.uccio+admin@gmail.com"];
-```
-We discovered that the `user_roles` table foreign key references `auth.users`, but inserting via the Lovable SQL editor fails with FK violation — the SQL editor is on a different database than production auth.users. Email-based check is the working fallback. To onboard a new admin, add their email to both files.
-
-### E-commerce flow
-
-```
-/produtos                         (cart context, add items)
-  ↓
-/_authenticated/comprar/checkout  (address + shipping option → PIX screen)
-  ↓ (PIX screen)
-WhatsApp link with order details → manual PIX confirmation by admin
+```bash
+cd "Z:\Ordo - Code Base"
+npm run deploy
 ```
 
-- **Cart**: `src/contexts/CartContext.tsx` + `src/lib/cart.ts`. Local state only (not persisted to DB). `CartButton` in header shows item count.
-- **Shipping options**: Retirada grátis (Faria Lima Plaza) or Entrega flat-rate (R$ 20,00, "a combinar"). No Melhor Envio integration — user doesn't have an account.
-- **Payment**: PIX manual. PIX key is hardcoded as `66671353000121` (CNPJ). The order shows the key + value + order ID. Customer pays via their bank app, then clicks a pre-filled WhatsApp link (`5541991062525`) that sends order details to admin.
+Isso faz o build do site e sobe automaticamente para o Cloudflare. Leva cerca de 1-2 minutos.
 
-#### Checkout fallback (RLS workaround)
+---
 
-`_authenticated.comprar.checkout.tsx` tries to insert into `orders` + `order_items` but **wraps it in try/catch**:
-- If RLS blocks the insert (current state — Lovable's RLS policy only allows admin INSERT), the user still proceeds to the PIX screen with a local order ID like `LOCAL-{timestamp}`.
-- The WhatsApp link always works because order details are kept in state snapshots (`orderItemsSnapshot`, `orderProfileSnapshot`) before `clearCart()` runs.
+## Como o banco de dados está organizado
 
-To **properly** persist orders, Lovable's chat needs to run:
-```sql
-CREATE POLICY "Users can create own orders"
-  ON public.orders FOR INSERT WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Users can create own order items"
-  ON public.order_items FOR INSERT WITH CHECK (
-    EXISTS (SELECT 1 FROM public.orders o WHERE o.id = order_id AND o.user_id = auth.uid())
-  );
-```
+As principais tabelas no Supabase:
 
-### Database schema (production / Lovable's migration)
-
-The actual production schema differs from `supabase/migrations/20260510000000_ecommerce.sql`. The deployed schema (from Lovable's `20260510133210_*.sql`):
-
-| Table | Key columns |
+| Tabela | O que guarda |
 |---|---|
-| `products` | `id`, `slug`, `name`, `description`, `image_url`, `active`, `sort_order` |
-| `product_variants` | `id`, `product_id`, `weight_grams`, `grind` (`'moido'`/`'graos'`/`null`), `price_cents`, `stock_qty`, `sku`, `active`. **No `label` column** — build it client-side from weight + grind. |
-| `orders` | `id`, `user_id`, `status` (default `'pending_payment'`), `subtotal_cents`, `shipping_cents`, `total_cents`, `shipping_method` (`'pickup'`/`'melhor_envio'`), `shipping_service`, `tracking_code`, `ship_*` address fields, `payment_method`, `stripe_*` fields, `notes` |
-| `order_items` | `id`, `order_id`, `variant_id`, `product_name`, `variant_label`, `unit_price_cents`, `quantity`, `subtotal_cents` |
-| `profiles` | `user_id`, `full_name`, `cpf`, `phone`, `zip_code`, `street`, `number`, `complement`, `neighborhood`, `city`, `state` |
-| `user_roles` | `user_id` → `auth.users(id)`, `role` (`app_role` enum: `'admin'`/`'user'`) |
-| `subscriptions` | Stripe state for monthly/yearly subscription |
-| `customers`, `sales` | Admin CRM (manual sales log) |
+| `products` | Produtos (Amber, Bloom, Drip) com nome, descrição, imagem |
+| `product_variants` | Variantes de cada produto: peso (250g, 500g), preço, moagem |
+| `profiles` | Dados do cliente: nome, CPF, telefone, endereço |
+| `orders` | Pedidos de compra avulsa |
+| `subscriptions` | Assinaturas ativas dos clientes |
 
-**Auto-generated TS types**: `src/integrations/supabase/types.ts`. They may not match production reality due to the schema discrepancy — when adding new fields, trust what PostgREST accepts via REST API testing, not the local types.
+Para alterar produtos, preços ou adicionar novos itens: acesse o painel do Supabase → **Table Editor**.
 
-### Admin backoffice (`_authenticated.admin.tsx`)
+---
 
-4 tabs:
-- **Vendas** — CRUD on `sales` table.
-- **Clientes** — CRUD on `customers`.
-- **Remarketing** — Filter customers by days-since-purchase/min-spend/product, export CSV, send WhatsApp blasts with `{nome}` / `{primeiro_nome}` placeholders.
-- **Produtos** — CRUD on `products` and `product_variants`. Includes an inline `PriceEditor` component (defined at bottom of `_authenticated.admin.tsx`) that lets you edit any variant's price in BRL, save on Enter/blur, with a ✓ flash.
+## Como a autenticação funciona
 
-### Styling
+1. Cliente faz login (e-mail/senha ou Google)
+2. O Supabase gera uma sessão e salva no `localStorage` do browser
+3. Páginas protegidas (`/minha-conta`, `/admin`, checkouts) verificam essa sessão antes de carregar
+4. Se não houver sessão, redireciona automaticamente para `/login`
 
-TailwindCSS 4 with brand tokens in `src/styles.css`:
-- `--ink` (deep black), `--cream` (off-white), `--ember` (burnt orange), `--ember-deep`
-- Use semantic classes: `bg-ember`, `text-ember-foreground`, `text-ink/75`, etc.
-- Fonts: **DM Serif Display** for headings (`font-display`), **Inter** for body.
+---
 
-### Stripe (subscription only)
+## Como os pagamentos funcionam
 
-E-commerce uses PIX. Stripe is only for `/assinatura` (monthly/yearly plans).
+### PIX
+- O cliente escolhe PIX no checkout
+- O sistema exibe a chave PIX da Ordo e QR Code
+- O cliente paga no app do banco e envia o comprovante via WhatsApp
+- O pedido é confirmado manualmente
 
-- `.env.development` → `pk_test_*`, `.env.production` → `pk_live_*`.
-- `isTestMode()` in `src/lib/stripe.ts` detects environment by key prefix.
-- Stripe prices must exist in Stripe dashboard with `lookup_key` (e.g., `amber_mensal`, `amber_anual`).
-- Flow: profile completeness check (`isProfileComplete()`) → `create-checkout` Edge Function → `<StripeEmbeddedCheckout>` iframe → `payments-webhook` updates `subscriptions`.
+### Cartão de crédito
+- O cliente escolhe cartão no checkout
+- Abre o Stripe Embedded Checkout (formulário seguro do Stripe)
+- O Stripe processa o pagamento e confirma automaticamente
 
-### Supabase Edge Functions (Deno)
+---
 
-`supabase/functions/`:
-- `create-checkout` — Stripe session for subscriptions. Routes Stripe calls through `https://connector-gateway.lovable.dev/stripe` (Lovable's gateway, requires `LOVABLE_API_KEY` env var on the function).
-- `create-portal-session` — Stripe billing portal.
-- `get-stripe-price` — Resolves Stripe lookup_key → price ID.
-- `payments-webhook` — Handles Stripe events, upserts `subscriptions`.
-- `calculate-shipping` (in repo, **not deployed** — needs Melhor Envio token).
-- `create-order-checkout` (in repo, **not deployed** — needs RLS fix + Lovable gateway access).
+## SEO — o que está configurado
 
-**Cannot deploy these locally** — see "Critical Constraint" above. New Edge Functions must go through Lovable's chat.
+Cada página tem suas próprias meta tags. Resumo do que está ativo:
 
-### Build & deployment
+- **Títulos e descrições** únicos em cada página
+- **Open Graph** (preview no WhatsApp, Facebook, LinkedIn) em todas as páginas
+- **Canonical URLs** para evitar conteúdo duplicado
+- **Noindex** nas páginas privadas (checkout, minha conta, admin)
+- **Schema.org** (dados estruturados para o Google) na raiz
+- **Sitemap** em `ordocafes.com.br/sitemap.xml`
+- **Google Search Console** já verificado (`google-site-verification` no `<head>`)
+- **Imagem social** em `public/social.webp` (usada nos previews de link)
 
-- `vite.config.ts` uses `@lovable.dev/vite-tanstack-config` preset → wires TanStack Start, React, Tailwind, Cloudflare plugin, path aliases.
-- `wrangler.jsonc` configures Cloudflare Workers (`nodejs_compat` flag required).
-- Lovable deploys to production when you publish from `lovable.dev`. **Pushes to GitHub directly do NOT trigger production deploy** — Lovable monitors its own internal codebase, not GitHub.
-- A GitHub Action exists (`.github/workflows/deploy-functions.yml`) for Edge Function deployment, but it fails (403) without a token from Lovable's Supabase org.
+---
 
-### Environment variables
+## Testes automatizados (E2E)
 
-| File | Purpose |
+O projeto tem testes que simulam um usuário real navegando pelo site — verificam se tudo funciona antes de subir para produção.
+
+```bash
+# Rodar todos os testes
+npx playwright test
+
+# Ver os testes com interface visual
+npx playwright test --ui
+```
+
+Os testes cobrem: homepage, catálogo, carrinho, login, cadastro, checkout PIX, checkout cartão e assinatura.
+
+Para os testes que precisam de login, crie um arquivo `.env.test` na raiz:
+```
+TEST_EMAIL=seu@email.com
+TEST_PASSWORD=suasenha
+```
+
+---
+
+## Estrutura de arquivos (resumida)
+
+```
+src/
+├── routes/          → Páginas do site (cada arquivo = uma URL)
+├── components/      → Componentes reutilizáveis (header, footer, carrinho...)
+├── contexts/        → Estado global (autenticação, carrinho)
+├── integrations/    → Conexões com Supabase e Stripe
+├── lib/             → Funções utilitárias
+└── assets/          → Imagens e arquivos estáticos
+
+public/              → Arquivos públicos (favicon, social.webp)
+supabase/
+├── functions/       → Edge Functions do Supabase (lógica de pagamento)
+└── migrations/      → Histórico de mudanças no banco de dados
+e2e/                 → Testes automatizados
+```
+
+---
+
+## Variáveis de ambiente
+
+| Variável | Onde fica | Para que serve |
+|---|---|---|
+| `VITE_SUPABASE_URL` | `.env` | URL do projeto Supabase |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | `.env` | Chave pública do Supabase (anon key) |
+| `VITE_PAYMENTS_CLIENT_TOKEN` | `.env.production` | Chave pública do Stripe (live) |
+| `SUPABASE_URL` | Cloudflare (vars) | URL do Supabase para o servidor |
+| `SUPABASE_PUBLISHABLE_KEY` | Cloudflare (vars) | Anon key para o servidor |
+| `SUPABASE_SERVICE_ROLE_KEY` | Cloudflare (secret) | Chave admin do Supabase (nunca exposta) |
+
+---
+
+## Acessos importantes
+
+| Serviço | URL |
 |---|---|
-| `.env` | Supabase URL + anon key (shared across envs) |
-| `.env.development` | `VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...` |
-| `.env.production` | `VITE_STRIPE_PUBLISHABLE_KEY=pk_live_...` |
-
-Client-side env vars need `VITE_` prefix. Edge Function env vars must be set in Supabase dashboard (which we cannot access — see Constraint).
-
-### Key utility modules
-
-- `src/lib/stripe.ts` — `getStripe()`, `isTestMode()`, `getStripePriceId()`
-- `src/lib/profile.ts` — `isProfileComplete()`, `fetchProfile()`, `ShippingProfile` type
-- `src/lib/cart.ts` — `useCart()`, `brl()` BRL formatter, `CartProduct`, `CartVariant` types
-- `src/lib/site.ts` — `MERCADO_LIVRE` links, `WHATSAPP_NUMBER`
-
-## Known issues / gotchas
-
-1. **Lovable rebases may overwrite local changes**. When pulling from `origin/main` after a Lovable publish, files like `marketplace.tsx` may regress (we saw curly-quote bugs and BOM characters reintroduced). If Vite throws `Unexpected character '"'`, check the file for BOM or smart quotes with `[System.IO.File]::ReadAllBytes`.
-2. **PostgREST schema cache lag**. After running `NOTIFY pgrst, 'reload schema'`, the cache may take a minute to update — or simply not reflect changes if the SQL ran on the preview DB.
-3. **CRLF/LF warnings** are normal on Windows when committing — git handles the conversion.
-4. **`/marketplace` returns 404** — the route was renamed to `/produtos`.
-5. **Order persistence is best-effort** until Lovable's chat adds the RLS INSERT policy.
-
-## Brand voice
-
-Portuguese (pt-BR), warm and confident, slightly literary. Uses terms like "Faria Lima Plaza", "Pinheiros, SP", "torra artesanal", "café especial".
+| Supabase | supabase.com/dashboard |
+| Stripe | dashboard.stripe.com |
+| Cloudflare | dash.cloudflare.com |
+| Google Analytics | analytics.google.com |
+| Google Cloud Console | console.cloud.google.com |
+| Hostinger (domínio) | hpanel.hostinger.com |

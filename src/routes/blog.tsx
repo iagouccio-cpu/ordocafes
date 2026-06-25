@@ -5,8 +5,18 @@ import pourImg from "@/assets/blog-pourover.jpg";
 import farmImg from "@/assets/blog-farm.jpg";
 import preparoImg from "@/assets/blog-preparo.jpg";
 import conservacaoImg from "@/assets/blog-conservacao.jpg";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/blog")({
+  loader: async () => {
+    const { data } = await supabase
+      .from("blog_posts")
+      .select("slug, title, excerpt, category, cover_image_url, read_time, published_at, featured")
+      .lte("published_at", new Date().toISOString())
+      .not("published_at", "is", null)
+      .order("published_at", { ascending: false });
+    return { dbPosts: data ?? [] };
+  },
   head: () => ({
     meta: [
       { title: "Blog Ordo — histórias e métodos do café especial" },
@@ -79,19 +89,38 @@ const posts = [
 ];
 
 function BlogPage() {
+  const { dbPosts } = Route.useLoaderData();
+
+  // Merge DB posts with static hardcoded posts (DB posts appear first as they're newer)
+  const dynamicCards = dbPosts.map((p) => ({
+    title: p.title,
+    excerpt: p.excerpt,
+    category: p.category,
+    date: p.published_at
+      ? new Date(p.published_at).toLocaleDateString("pt-BR", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        })
+      : "",
+    read: p.read_time,
+    cover: p.cover_image_url ?? undefined,
+    to: `/blog/${p.slug}` as `/blog/${string}`,
+  }));
+
+  const allPosts = [...dynamicCards, ...posts];
+
   return (
     <>
       {/* HERO */}
-      <section className="bg-ink py-20 text-cream">
-        <div className="mx-auto max-w-7xl px-5 md:px-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember">
-            Blog Ordo
-          </p>
-          <h1 className="mt-4 font-display text-5xl font-black leading-tight md:text-6xl">
+      <section className="on-ink" style={{ background: "var(--ordo-ink)", padding: "80px 0", color: "var(--ordo-cream)" }}>
+        <div className="ow-container">
+          <p className="eyebrow-em">Blog Ordo</p>
+          <h1 className="h-display-x" style={{ marginTop: 16, fontSize: 72, lineHeight: 1.05, color: "var(--ordo-cream)" }}>
             Histórias por trás
-            <span className="block text-ember">de cada xícara.</span>
+            <span style={{ display: "block", color: "var(--ordo-ember)" }}>de cada xícara.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-base text-cream/80">
+          <p style={{ marginTop: 24, maxWidth: 580, fontSize: 16, lineHeight: 1.6, color: "color-mix(in oklab, var(--ordo-cream) 80%, transparent)" }}>
             Métodos de preparo, origens, torra e o universo do café especial
             brasileiro — escrito por quem vive isso todos os dias.
           </p>
@@ -119,7 +148,7 @@ function BlogPage() {
               <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ember">
                 {featured.category} · {featured.date}
               </p>
-              <h2 className="mt-4 font-display text-3xl font-black text-foreground md:text-4xl">
+              <h2 className="h-display-x" style={{ marginTop: 16, fontSize: 36, color: "var(--ordo-ink)" }}>
                 {featured.title}
               </h2>
               <p className="mt-5 text-base leading-relaxed text-muted-foreground">
@@ -134,11 +163,11 @@ function BlogPage() {
 
           {/* GRID */}
           <div className="mt-16">
-            <h3 className="font-display text-2xl font-bold text-foreground">
+            <h3 className="h-display-x" style={{ fontSize: 28, color: "var(--ordo-ink)" }}>
               Últimas publicações
             </h3>
             <div className="mt-8 grid gap-8 md:grid-cols-3">
-              {posts.map((p) => (
+              {allPosts.map((p) => (
                 <PostCard key={p.title} post={p} />
               ))}
             </div>
@@ -149,7 +178,7 @@ function BlogPage() {
       {/* CTA */}
       <section className="bg-secondary py-20">
         <div className="mx-auto max-w-4xl px-5 text-center md:px-8">
-          <h2 className="font-display text-4xl font-black text-foreground md:text-5xl">
+          <h2 className="h-display-x" style={{ fontSize: 40, color: "var(--ordo-ink)" }}>
             Gostou do que leu?
           </h2>
           <p className="mt-5 text-muted-foreground">
@@ -185,7 +214,7 @@ function PostCard({ post: p }: { post: (typeof posts)[number] }) {
                     <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-ember">
                       {p.category} · {p.date}
                     </p>
-                    <h4 className="mt-3 font-display text-xl font-bold leading-snug text-foreground group-hover:text-ember">
+                    <h4 className="h-display-x" style={{ marginTop: 12, fontSize: 20, lineHeight: 1.25, color: "var(--ordo-ink)" }}>
                       {p.title}
                     </h4>
                     <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">

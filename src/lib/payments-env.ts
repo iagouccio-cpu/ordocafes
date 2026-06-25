@@ -8,8 +8,7 @@ export function getPaymentEnvironment(): PaymentEnvironment {
   const host = window.location.hostname;
   const isProd =
     host === "ordocafes.com.br" ||
-    host === "www.ordocafes.com.br" ||
-    host === "ordocafes.lovable.app";
+    host === "www.ordocafes.com.br";
   return isProd ? "live" : "sandbox";
 }
 

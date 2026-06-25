@@ -47,7 +47,7 @@ export const Route = createFileRoute("/blog_/conservacao")({
 function ConservacaoPost() {
   return (
     <article className="bg-background pb-24">
-      <div className="relative h-[60vh] min-h-[400px] w-full overflow-hidden">
+      <div className="relative h-[40vh] min-h-[260px] w-full overflow-hidden">
         <img
           src={conservacaoImg}
           alt="Grãos de café em pote hermético"

@@ -10,16 +10,21 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as ProdutosRouteImport } from './routes/produtos'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as EsqueciSenhaRouteImport } from './routes/esqueci-senha'
 import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as AssinaturaRouteImport } from './routes/assinatura'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ProdutosIndexRouteImport } from './routes/produtos.index'
+import { Route as ProdutosSlugRouteImport } from './routes/produtos.$slug'
 import { Route as PedidoSucessoRouteImport } from './routes/pedido.sucesso'
 import { Route as BlogPreparoRouteImport } from './routes/blog_.preparo'
 import { Route as BlogConservacaoRouteImport } from './routes/blog_.conservacao'
+import { Route as BlogSlugRouteImport } from './routes/blog_.$slug'
 import { Route as AssinaturaSucessoRouteImport } from './routes/assinatura.sucesso'
 import { Route as AuthenticatedMinhaContaRouteImport } from './routes/_authenticated.minha-conta'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated.admin'
@@ -32,6 +37,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
+  id: '/redefinir-senha',
+  path: '/redefinir-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProdutosRoute = ProdutosRouteImport.update({
   id: '/produtos',
   path: '/produtos',
@@ -40,6 +50,11 @@ const ProdutosRoute = ProdutosRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EsqueciSenhaRoute = EsqueciSenhaRouteImport.update({
+  id: '/esqueci-senha',
+  path: '/esqueci-senha',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CadastroRoute = CadastroRouteImport.update({
@@ -66,6 +81,16 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProdutosIndexRoute = ProdutosIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProdutosRoute,
+} as any)
+const ProdutosSlugRoute = ProdutosSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => ProdutosRoute,
+} as any)
 const PedidoSucessoRoute = PedidoSucessoRouteImport.update({
   id: '/pedido/sucesso',
   path: '/pedido/sucesso',
@@ -79,6 +104,11 @@ const BlogPreparoRoute = BlogPreparoRouteImport.update({
 const BlogConservacaoRoute = BlogConservacaoRouteImport.update({
   id: '/blog_/conservacao',
   path: '/blog/conservacao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog_/$slug',
+  path: '/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AssinaturaSucessoRoute = AssinaturaSucessoRouteImport.update({
@@ -120,15 +150,20 @@ export interface FileRoutesByFullPath {
   '/assinatura': typeof AssinaturaRouteWithChildren
   '/blog': typeof BlogRoute
   '/cadastro': typeof CadastroRoute
+  '/esqueci-senha': typeof EsqueciSenhaRoute
   '/login': typeof LoginRoute
-  '/produtos': typeof ProdutosRoute
+  '/produtos': typeof ProdutosRouteWithChildren
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/blog/conservacao': typeof BlogConservacaoRoute
   '/blog/preparo': typeof BlogPreparoRoute
   '/pedido/sucesso': typeof PedidoSucessoRoute
+  '/produtos/$slug': typeof ProdutosSlugRoute
+  '/produtos/': typeof ProdutosIndexRoute
   '/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
   '/comprar/checkout': typeof AuthenticatedComprarCheckoutRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -138,15 +173,19 @@ export interface FileRoutesByTo {
   '/assinatura': typeof AssinaturaRouteWithChildren
   '/blog': typeof BlogRoute
   '/cadastro': typeof CadastroRoute
+  '/esqueci-senha': typeof EsqueciSenhaRoute
   '/login': typeof LoginRoute
-  '/produtos': typeof ProdutosRoute
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/blog/conservacao': typeof BlogConservacaoRoute
   '/blog/preparo': typeof BlogPreparoRoute
   '/pedido/sucesso': typeof PedidoSucessoRoute
+  '/produtos/$slug': typeof ProdutosSlugRoute
+  '/produtos': typeof ProdutosIndexRoute
   '/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
   '/comprar/checkout': typeof AuthenticatedComprarCheckoutRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -158,15 +197,20 @@ export interface FileRoutesById {
   '/assinatura': typeof AssinaturaRouteWithChildren
   '/blog': typeof BlogRoute
   '/cadastro': typeof CadastroRoute
+  '/esqueci-senha': typeof EsqueciSenhaRoute
   '/login': typeof LoginRoute
-  '/produtos': typeof ProdutosRoute
+  '/produtos': typeof ProdutosRouteWithChildren
+  '/redefinir-senha': typeof RedefinirSenhaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/minha-conta': typeof AuthenticatedMinhaContaRoute
   '/assinatura/sucesso': typeof AssinaturaSucessoRoute
+  '/blog_/$slug': typeof BlogSlugRoute
   '/blog_/conservacao': typeof BlogConservacaoRoute
   '/blog_/preparo': typeof BlogPreparoRoute
   '/pedido/sucesso': typeof PedidoSucessoRoute
+  '/produtos/$slug': typeof ProdutosSlugRoute
+  '/produtos/': typeof ProdutosIndexRoute
   '/_authenticated/assinatura/checkout': typeof AuthenticatedAssinaturaCheckoutRoute
   '/_authenticated/comprar/checkout': typeof AuthenticatedComprarCheckoutRoute
   '/lovable/email/queue/process': typeof LovableEmailQueueProcessRoute
@@ -178,15 +222,20 @@ export interface FileRouteTypes {
     | '/assinatura'
     | '/blog'
     | '/cadastro'
+    | '/esqueci-senha'
     | '/login'
     | '/produtos'
+    | '/redefinir-senha'
     | '/sitemap.xml'
     | '/admin'
     | '/minha-conta'
     | '/assinatura/sucesso'
+    | '/blog/$slug'
     | '/blog/conservacao'
     | '/blog/preparo'
     | '/pedido/sucesso'
+    | '/produtos/$slug'
+    | '/produtos/'
     | '/assinatura/checkout'
     | '/comprar/checkout'
     | '/lovable/email/queue/process'
@@ -196,15 +245,19 @@ export interface FileRouteTypes {
     | '/assinatura'
     | '/blog'
     | '/cadastro'
+    | '/esqueci-senha'
     | '/login'
-    | '/produtos'
+    | '/redefinir-senha'
     | '/sitemap.xml'
     | '/admin'
     | '/minha-conta'
     | '/assinatura/sucesso'
+    | '/blog/$slug'
     | '/blog/conservacao'
     | '/blog/preparo'
     | '/pedido/sucesso'
+    | '/produtos/$slug'
+    | '/produtos'
     | '/assinatura/checkout'
     | '/comprar/checkout'
     | '/lovable/email/queue/process'
@@ -215,15 +268,20 @@ export interface FileRouteTypes {
     | '/assinatura'
     | '/blog'
     | '/cadastro'
+    | '/esqueci-senha'
     | '/login'
     | '/produtos'
+    | '/redefinir-senha'
     | '/sitemap.xml'
     | '/_authenticated/admin'
     | '/_authenticated/minha-conta'
     | '/assinatura/sucesso'
+    | '/blog_/$slug'
     | '/blog_/conservacao'
     | '/blog_/preparo'
     | '/pedido/sucesso'
+    | '/produtos/$slug'
+    | '/produtos/'
     | '/_authenticated/assinatura/checkout'
     | '/_authenticated/comprar/checkout'
     | '/lovable/email/queue/process'
@@ -235,9 +293,12 @@ export interface RootRouteChildren {
   AssinaturaRoute: typeof AssinaturaRouteWithChildren
   BlogRoute: typeof BlogRoute
   CadastroRoute: typeof CadastroRoute
+  EsqueciSenhaRoute: typeof EsqueciSenhaRoute
   LoginRoute: typeof LoginRoute
-  ProdutosRoute: typeof ProdutosRoute
+  ProdutosRoute: typeof ProdutosRouteWithChildren
+  RedefinirSenhaRoute: typeof RedefinirSenhaRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  BlogSlugRoute: typeof BlogSlugRoute
   BlogConservacaoRoute: typeof BlogConservacaoRoute
   BlogPreparoRoute: typeof BlogPreparoRoute
   PedidoSucessoRoute: typeof PedidoSucessoRoute
@@ -253,6 +314,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/redefinir-senha': {
+      id: '/redefinir-senha'
+      path: '/redefinir-senha'
+      fullPath: '/redefinir-senha'
+      preLoaderRoute: typeof RedefinirSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/produtos': {
       id: '/produtos'
       path: '/produtos'
@@ -265,6 +333,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/esqueci-senha': {
+      id: '/esqueci-senha'
+      path: '/esqueci-senha'
+      fullPath: '/esqueci-senha'
+      preLoaderRoute: typeof EsqueciSenhaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cadastro': {
@@ -302,6 +377,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/produtos/': {
+      id: '/produtos/'
+      path: '/'
+      fullPath: '/produtos/'
+      preLoaderRoute: typeof ProdutosIndexRouteImport
+      parentRoute: typeof ProdutosRoute
+    }
+    '/produtos/$slug': {
+      id: '/produtos/$slug'
+      path: '/$slug'
+      fullPath: '/produtos/$slug'
+      preLoaderRoute: typeof ProdutosSlugRouteImport
+      parentRoute: typeof ProdutosRoute
+    }
     '/pedido/sucesso': {
       id: '/pedido/sucesso'
       path: '/pedido/sucesso'
@@ -321,6 +410,13 @@ declare module '@tanstack/react-router' {
       path: '/blog/conservacao'
       fullPath: '/blog/conservacao'
       preLoaderRoute: typeof BlogConservacaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog_/$slug': {
+      id: '/blog_/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/assinatura/sucesso': {
@@ -398,15 +494,32 @@ const AssinaturaRouteWithChildren = AssinaturaRoute._addFileChildren(
   AssinaturaRouteChildren,
 )
 
+interface ProdutosRouteChildren {
+  ProdutosSlugRoute: typeof ProdutosSlugRoute
+  ProdutosIndexRoute: typeof ProdutosIndexRoute
+}
+
+const ProdutosRouteChildren: ProdutosRouteChildren = {
+  ProdutosSlugRoute: ProdutosSlugRoute,
+  ProdutosIndexRoute: ProdutosIndexRoute,
+}
+
+const ProdutosRouteWithChildren = ProdutosRoute._addFileChildren(
+  ProdutosRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AssinaturaRoute: AssinaturaRouteWithChildren,
   BlogRoute: BlogRoute,
   CadastroRoute: CadastroRoute,
+  EsqueciSenhaRoute: EsqueciSenhaRoute,
   LoginRoute: LoginRoute,
-  ProdutosRoute: ProdutosRoute,
+  ProdutosRoute: ProdutosRouteWithChildren,
+  RedefinirSenhaRoute: RedefinirSenhaRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  BlogSlugRoute: BlogSlugRoute,
   BlogConservacaoRoute: BlogConservacaoRoute,
   BlogPreparoRoute: BlogPreparoRoute,
   PedidoSucessoRoute: PedidoSucessoRoute,
@@ -415,3 +528,12 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}

@@ -35,6 +35,12 @@ function CartDrawer({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
 
   const handleCheckout = () => {
+    (window as any).fbq?.("track", "InitiateCheckout", {
+      content_ids: items.map((i) => i.variantId),
+      num_items: items.reduce((s, i) => s + i.quantity, 0),
+      value: totalCents / 100,
+      currency: "BRL",
+    });
     onClose();
     if (user) {
       navigate({ to: "/comprar/checkout" });

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Coffee, Calendar, Truck, Sparkles } from "lucide-react";
-import amberImg from "@/assets/amber-bag.png";
+import amberImg from "@/assets/amber-bag-ds.png";
 import { useAuth } from "@/contexts/AuthContext";
 
 export const Route = createFileRoute("/assinatura")({
@@ -23,26 +23,17 @@ export const Route = createFileRoute("/assinatura")({
             {
               "@type": "Question",
               name: "O que vem na assinatura Amber?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Um pacote do café Amber por semana (4 pacotes por mês), com frete grátis recorrente.",
-              },
+              acceptedAnswer: { "@type": "Answer", text: "Um pacote do café Amber por semana (4 pacotes por mês), com frete grátis recorrente." },
             },
             {
               "@type": "Question",
               name: "Posso pausar ou cancelar?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Sim. Você pode pausar ou cancelar a assinatura a qualquer momento, sem multa.",
-              },
+              acceptedAnswer: { "@type": "Answer", text: "Sim. Você pode pausar ou cancelar a assinatura a qualquer momento, sem multa." },
             },
             {
               "@type": "Question",
               name: "Quanto custa?",
-              acceptedAnswer: {
-                "@type": "Answer",
-                text: "Plano mensal por R$189/mês ou plano anual por R$179/mês (R$2.148/ano), com economia de R$120 no anual.",
-              },
+              acceptedAnswer: { "@type": "Answer", text: "Plano mensal por R$189/mês ou plano anual por R$179/mês (R$2.148/ano), com economia de R$120 no anual." },
             },
           ],
         }),
@@ -53,15 +44,15 @@ export const Route = createFileRoute("/assinatura")({
 });
 
 const benefits = [
-  { icon: Coffee, label: "Um pacote do Amber por semana, sempre fresco" },
-  { icon: Calendar, label: "Entrega recorrente, sem precisar lembrar de comprar" },
-  { icon: Truck, label: "Frete incluso para todo o Brasil" },
-  { icon: Sparkles, label: "Acesso antecipado a edições limitadas e lotes especiais" },
+  { Icon: Coffee,    label: "Um pacote do Amber por semana, sempre fresco" },
+  { Icon: Calendar,  label: "Entrega recorrente, sem precisar lembrar de comprar" },
+  { Icon: Truck,     label: "Frete incluso para todo o Brasil" },
+  { Icon: Sparkles,  label: "Acesso antecipado a edições limitadas e lotes especiais" },
 ];
 
 const plans = [
-  { id: "amber_mensal" as const, name: "Mensal", price: "189", period: "/mês", note: "Cancele quando quiser", highlight: false },
-  { id: "amber_anual" as const, name: "Anual", price: "179", period: "/mês", note: "Equivalente a R$2.148/ano · Economize R$120", highlight: true },
+  { id: "amber_mensal" as const, name: "Mensal", price: "189", period: "/mês", note: "Cancele quando quiser",                           highlight: false },
+  { id: "amber_anual"  as const, name: "Anual",  price: "179", period: "/mês", note: "Equivalente a R$2.148/ano · Economize R$120", highlight: true  },
 ];
 
 const includes = [
@@ -71,52 +62,82 @@ const includes = [
   "Notas de degustação e dicas de preparo",
 ];
 
+const faqs = [
+  { q: "Como funciona a entrega?",   a: "Você recebe 1 pacote do Amber por semana (4 por mês), com frete grátis incluso para todo o Brasil." },
+  { q: "Posso pausar ou cancelar?",  a: "Sim, a qualquer momento pelo seu painel. O acesso continua até o fim do período já pago." },
+  { q: "O café é torrado na hora?",  a: "Cada lote é torrado com inspeção minuciosa e enviado em até 7 dias após a torra." },
+];
+
 function AssinaturaPage() {
   const { user } = useAuth();
 
   return (
     <>
-      {/* HERO */}
-      <section className="bg-gradient-ink text-cream">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 md:grid-cols-2 md:px-8 md:py-28">
+      {/* ── HERO ── */}
+      <section style={{ background: "var(--ordo-ink-matte)", color: "var(--ordo-cream)", position: "relative", overflow: "hidden" }}>
+        {/* Ember warm spotlight + subtle top bloom */}
+        <div aria-hidden style={{
+          position: "absolute", inset: 0, pointerEvents: "none",
+          background:
+            "radial-gradient(ellipse 900px 700px at 78% 50%, color-mix(in oklab, var(--ordo-ember) 28%, transparent), transparent 65%), " +
+            "radial-gradient(ellipse 1200px 600px at 20% 0%, color-mix(in oklab, var(--ordo-ember) 9%, transparent), transparent 60%)",
+        }} />
+        {/* Bottom fade-to-ink */}
+        <div aria-hidden style={{
+          position: "absolute", inset: 0, pointerEvents: "none", opacity: 0.6,
+          background: "linear-gradient(180deg, transparent 0%, color-mix(in oklab, var(--ordo-ink) 30%, transparent) 100%)",
+        }} />
+        <div
+          className="ow-container grid grid-cols-1 md:grid-cols-2"
+          style={{ position: "relative", gap: 48, alignItems: "center", padding: "72px 20px 80px" }}
+        >
+          {/* Left — copy */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember">Assinatura Ordo · Amber</p>
-            <h1 className="mt-4 font-display text-5xl font-black leading-[1.05] md:text-6xl">
+            <p className="eyebrow-em">Assinatura Ordo · Amber</p>
+            <h1
+              className="h-display-x"
+              style={{ marginTop: 16, fontSize: "clamp(52px, 11vw, 80px)", lineHeight: 1.02, color: "var(--ordo-cream)" }}
+            >
               Um café especial,
-              <span className="block text-ember">toda semana.</span>
+              <span style={{ display: "block", color: "var(--ordo-ember)" }}>toda semana.</span>
             </h1>
-            <p className="mt-6 max-w-lg text-base leading-relaxed text-cream/80">
+            <p style={{ marginTop: 24, maxWidth: 520, fontSize: 17, lineHeight: 1.6, color: "color-mix(in oklab, var(--ordo-cream) 80%, transparent)" }}>
               O Amber é o nosso café-conforto: caramelo, chocolate e castanha em equilíbrio.
               Receba um pacote semanal direto na sua casa, sempre recém-torrado.
             </p>
-
-            <ul className="mt-8 space-y-3 text-sm">
+            <ul style={{ listStyle: "none", padding: 0, marginTop: 32, display: "flex", flexDirection: "column", gap: 12 }}>
               {benefits.map((b) => (
-                <li key={b.label} className="flex items-start gap-3 text-cream/85">
-                  <b.icon className="mt-0.5 h-5 w-5 flex-shrink-0 text-ember" strokeWidth={1.8} />
+                <li key={b.label} style={{ display: "flex", gap: 12, alignItems: "flex-start", fontSize: 14, color: "color-mix(in oklab, var(--ordo-cream) 85%, transparent)" }}>
+                  <b.Icon size={20} style={{ color: "var(--ordo-ember)", flexShrink: 0, marginTop: 2 }} strokeWidth={1.8} />
                   {b.label}
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="relative flex items-center justify-center">
-            <div className="absolute h-72 w-72 rounded-full bg-ember/30 blur-3xl md:h-96 md:w-96" />
-            <img src={amberImg} alt="Pacote Ordo Amber — café especial brasileiro" width={880} height={1100} loading="eager" className="relative max-h-[520px] w-auto drop-shadow-2xl" />
+          {/* Right — bag (hidden on mobile) */}
+          <div className="hidden md:flex" style={{ position: "relative", alignItems: "center", justifyContent: "center" }}>
+            <div aria-hidden style={{ position: "absolute", width: 360, height: 360, borderRadius: 9999, background: "color-mix(in oklab, var(--ordo-ember) 30%, transparent)", filter: "blur(80px)" }} />
+            <img
+              src={amberImg}
+              alt="Pacote Ordo Amber — café especial brasileiro"
+              loading="eager"
+              style={{ position: "relative", maxHeight: 520, width: "auto", filter: "drop-shadow(0 24px 48px rgba(0,0,0,0.4))" }}
+            />
           </div>
         </div>
       </section>
 
-      {/* PLANOS */}
-      <section className="bg-background py-24 bg-[#f1eae4]">
-        <div className="mx-auto max-w-6xl px-5 md:px-8">
-          <div className="mb-14 text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ember">Escolha seu plano</p>
-            <h2 className="mt-4 font-display text-4xl font-black text-foreground md:text-5xl">Assine do seu jeito.</h2>
-            <p className="mt-4 text-muted-foreground">Mesmo café, mesma frequência. Você decide o compromisso.</p>
+      {/* ── PLANOS ── */}
+      <section style={{ background: "var(--ordo-paper)", padding: "72px 0" }}>
+        <div className="ow-container px-5 md:px-8" style={{ maxWidth: 960, margin: "0 auto" }}>
+          <div style={{ textAlign: "center", marginBottom: 48 }}>
+            <p className="eyebrow-em">Escolha seu plano</p>
+            <h2 className="h-display-x" style={{ marginTop: 16, fontSize: "clamp(36px, 8vw, 56px)", color: "var(--ordo-ink)" }}>Assine do seu jeito.</h2>
+            <p style={{ marginTop: 16, color: "var(--fg-2)" }}>Mesmo café, mesma frequência. Você decide o compromisso.</p>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: 24 }}>
             {plans.map((plan) => {
               const isHighlight = plan.highlight;
               const checkoutHref = user ? "/assinatura/checkout" : "/login";
@@ -127,34 +148,43 @@ function AssinaturaPage() {
               return (
                 <div
                   key={plan.id}
-                  className={`relative flex flex-col rounded-2xl border p-8 transition-all md:p-10 ${
-                    isHighlight
-                      ? "border-ember bg-ink text-cream shadow-ember"
-                      : "border-border bg-card text-foreground shadow-soft"
-                  }`}
+                  style={{
+                    position: "relative",
+                    display: "flex",
+                    flexDirection: "column",
+                    borderRadius: 20,
+                    padding: "clamp(24px, 5vw, 40px)",
+                    border: isHighlight ? "1px solid var(--ordo-ember)" : "1px solid var(--border)",
+                    background: isHighlight ? "var(--ordo-ink)" : "white",
+                    color: isHighlight ? "var(--ordo-cream)" : "var(--fg-1)",
+                    boxShadow: isHighlight ? "var(--shadow-ember)" : "var(--shadow-soft)",
+                  }}
                 >
                   {isHighlight && (
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-ember px-4 py-1 text-[10px] font-bold uppercase tracking-widest text-ember-foreground">
-                      Mais escolhido · economize 5%
-                    </span>
+                    <span style={{
+                      position: "absolute", top: -12, left: "50%", transform: "translateX(-50%)",
+                      background: "var(--ordo-ember)", color: "var(--ordo-cream)",
+                      fontSize: 10, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase",
+                      padding: "5px 14px", borderRadius: 9999, whiteSpace: "nowrap",
+                    }}>Mais escolhido · economize 5%</span>
                   )}
 
-                  <p className={`text-xs font-semibold uppercase tracking-[0.25em] ${isHighlight ? "text-ember" : "text-muted-foreground"}`}>
+                  <p style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.25em", textTransform: "uppercase", color: isHighlight ? "var(--ordo-ember)" : "var(--fg-3)", margin: 0 }}>
                     Plano {plan.name}
                   </p>
 
-                  <div className="mt-6 flex items-baseline gap-1">
-                    <span className="text-2xl font-semibold">R$</span>
-                    <span className="font-display text-7xl font-black leading-none">{plan.price}</span>
-                    <span className={`text-base ${isHighlight ? "text-cream/70" : "text-muted-foreground"}`}>{plan.period}</span>
+                  <div style={{ marginTop: 24, display: "flex", alignItems: "baseline", gap: 4 }}>
+                    <span style={{ fontSize: 20, fontWeight: 600 }}>R$</span>
+                    <span style={{ fontFamily: "var(--font-display)", fontSize: "clamp(56px, 14vw, 80px)", lineHeight: 1, fontWeight: 400 }}>{plan.price}</span>
+                    <span style={{ fontSize: 15, color: isHighlight ? "color-mix(in oklab, var(--ordo-cream) 70%, transparent)" : "var(--fg-2)" }}>{plan.period}</span>
                   </div>
-                  <p className={`mt-2 text-sm ${isHighlight ? "text-cream/70" : "text-muted-foreground"}`}>{plan.note}</p>
+                  <p style={{ marginTop: 8, fontSize: 13, color: isHighlight ? "color-mix(in oklab, var(--ordo-cream) 70%, transparent)" : "var(--fg-2)" }}>{plan.note}</p>
 
-                  <ul className="mt-8 space-y-3 text-sm">
+                  <ul style={{ listStyle: "none", padding: 0, marginTop: 32, display: "flex", flexDirection: "column", gap: 12 }}>
                     {includes.map((item) => (
-                      <li key={item} className="flex items-start gap-2">
-                        <Check className={`mt-0.5 h-4 w-4 flex-shrink-0 ${isHighlight ? "text-ember" : "text-foreground"}`} strokeWidth={2.5} />
-                        <span className={isHighlight ? "text-cream/85" : "text-muted-foreground"}>{item}</span>
+                      <li key={item} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14 }}>
+                        <Check size={16} strokeWidth={2.4} style={{ color: isHighlight ? "var(--ordo-ember)" : "var(--ordo-ink)", flexShrink: 0, marginTop: 2 }} />
+                        <span style={{ color: isHighlight ? "color-mix(in oklab, var(--ordo-cream) 85%, transparent)" : "var(--fg-2)" }}>{item}</span>
                       </li>
                     ))}
                   </ul>
@@ -162,9 +192,12 @@ function AssinaturaPage() {
                   <Link
                     to={checkoutHref}
                     search={checkoutSearch as any}
-                    className={`mt-10 inline-flex items-center justify-center rounded-full px-6 py-3.5 text-sm font-semibold transition-transform hover:scale-[1.02] ${
-                      isHighlight ? "bg-ember text-ember-foreground" : "bg-foreground text-background"
-                    }`}
+                    className="btn"
+                    style={{
+                      marginTop: 40,
+                      background: isHighlight ? "var(--ordo-ember)" : "var(--ordo-ink)",
+                      color: "var(--ordo-cream)",
+                    }}
                   >
                     {user ? `Assinar plano ${plan.name.toLowerCase()}` : "Entrar para assinar"}
                   </Link>
@@ -174,26 +207,22 @@ function AssinaturaPage() {
           </div>
 
           {!user && (
-            <p className="mt-8 text-center text-xs text-muted-foreground">
+            <p style={{ marginTop: 32, textAlign: "center", fontSize: 12, color: "var(--fg-3)" }}>
               Você precisa criar uma conta antes de assinar — leva menos de 1 minuto.
             </p>
           )}
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="bg-secondary py-20">
-        <div className="mx-auto max-w-3xl px-5 md:px-8">
-          <h2 className="font-display text-3xl font-black text-foreground md:text-4xl">Perguntas frequentes</h2>
-          <div className="mt-10 space-y-6">
-            {[
-              { q: "Como funciona a entrega?", a: "Você recebe 1 pacote do Amber por semana (4 por mês), com frete grátis incluso para todo o Brasil." },
-              { q: "Posso pausar ou cancelar?", a: "Sim, a qualquer momento pelo seu painel. O acesso continua até o fim do período já pago." },
-              { q: "O café é torrado na hora?", a: "Cada lote é torrado com inspeção minuciosa e enviado em até 7 dias após a torra." },
-            ].map((item) => (
-              <div key={item.q} className="rounded-xl border border-border bg-card p-6">
-                <p className="font-display text-lg font-bold text-foreground">{item.q}</p>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.a}</p>
+      {/* ── FAQ ── */}
+      <section style={{ background: "var(--ordo-stone-100)", padding: "72px 0" }}>
+        <div className="ow-container px-5 md:px-8" style={{ maxWidth: 768, margin: "0 auto" }}>
+          <h2 className="h-display-x" style={{ fontSize: "clamp(28px, 7vw, 40px)", color: "var(--ordo-ink)" }}>Perguntas frequentes</h2>
+          <div style={{ marginTop: 40, display: "flex", flexDirection: "column", gap: 16 }}>
+            {faqs.map((item) => (
+              <div key={item.q} style={{ borderRadius: 12, border: "1px solid var(--border)", background: "white", padding: 24 }}>
+                <p style={{ fontFamily: "var(--font-display)", fontWeight: 400, fontSize: 18, color: "var(--ordo-ink)", margin: 0 }}>{item.q}</p>
+                <p style={{ marginTop: 8, fontSize: 14, lineHeight: 1.6, color: "var(--fg-2)", margin: "8px 0 0" }}>{item.a}</p>
               </div>
             ))}
           </div>

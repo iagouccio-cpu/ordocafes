@@ -2,7 +2,6 @@ import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-r
 import { useState, FormEvent } from "react";
 import { Mail, Lock, User, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 
 type SignupSearch = { redirect?: string };
 
@@ -60,16 +59,15 @@ function SignupPage() {
     // Volta para /login (que processa a sessão e redireciona para `redirectTo`).
     const callbackUrl = new URL("/login", window.location.origin);
     callbackUrl.searchParams.set("redirect", redirectTo);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: callbackUrl.toString(),
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: callbackUrl.toString() },
     });
-    if (result.redirected) return;
     setLoading(false);
-    if (result.error) {
+    if (error) {
       setError("Falha ao cadastrar com Google.");
-      return;
     }
-    navigate({ to: redirectTo });
+    // Em caso de sucesso, o Supabase redireciona o browser automaticamente
   };
 
   return (

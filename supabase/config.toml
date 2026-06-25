@@ -1,4 +1,4 @@
-project_id = "lbfywbsvoncqxsyruhdy"
+project_id = "meagesjanemmxathxxcr"
 
 [functions.create-checkout]
 verify_jwt = false
@@ -16,6 +16,12 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.calculate-shipping]
+verify_jwt = false
+
+[functions.asaas-webhook]
+verify_jwt = false
+
+[functions.melhor-envio-oauth-callback]
 verify_jwt = false
 
 [functions.mercadopago-create-preapproval]

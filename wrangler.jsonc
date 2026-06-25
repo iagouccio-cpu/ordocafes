@@ -1,7 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "tanstack-start-app",
+  "name": "ordo-cafes",
   "compatibility_date": "2025-09-24",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
+  "vars": {
+    "SUPABASE_URL": "https://meagesjanemmxathxxcr.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1lYWdlc2phbmVtbXhhdGh4eGNyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0MjY1NjUsImV4cCI6MjA5NDAwMjU2NX0.ASVO1dBN242LY_h8RsWfEoZZOvhcAKdxfhV2TdpDcvE"
+  }
 }

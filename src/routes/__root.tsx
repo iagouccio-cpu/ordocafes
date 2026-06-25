@@ -7,6 +7,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { CartProvider } from "@/contexts/CartContext";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { JustAddedModal } from "@/components/shop/JustAddedModal";
+import { ExitIntentPopup } from "@/components/ExitIntentPopup";
 
 function NotFoundComponent() {
   return (
@@ -58,8 +59,8 @@ export const Route = createRootRoute({
         content:
           "Cafés especiais brasileiros de altitude, torrados artesanalmente.",
       },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/1CYjb7k7veU4X0mPps4mhZeTHY32/social-images/social-1776645073396-marca_ordo-10.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/1CYjb7k7veU4X0mPps4mhZeTHY32/social-images/social-1776645073396-marca_ordo-10.webp" },
+      { property: "og:image", content: "https://ordocafes.com.br/social.webp" },
+      { name: "twitter:image", content: "https://ordocafes.com.br/social.webp" },
     ],
     scripts: [
       {
@@ -72,6 +73,17 @@ export const Route = createRootRoute({
           function gtag(){dataLayer.push(arguments);}
           gtag('js', new Date());
           gtag('config', 'G-EKD42HK1N9');
+        `,
+      },
+      {
+        children: `
+          !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+          n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+          n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+          t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+          document,'script','https://connect.facebook.net/en_US/fbevents.js');
+          fbq('init', '987737263515692');
+          fbq('track', 'PageView');
         `,
       },
       {
@@ -117,7 +129,7 @@ export const Route = createRootRoute({
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="pt-BR">
       <head>
         <HeadContent />
       </head>
@@ -141,6 +153,7 @@ function RootComponent() {
         </main>
         <SiteFooter />
         <JustAddedModal />
+        <ExitIntentPopup />
       </div>
       </CartProvider>
     </AuthProvider>

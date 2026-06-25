@@ -90,9 +90,35 @@
 
   /* Effects */
   --gradient-ember: linear-gradient(135deg, var(--ember-deep), var(--ember));
-  --gradient-ink: linear-gradient(180deg, oklch(0.18 0.015 50), oklch(0.1 0.01 50));
+  --gradient-ink: linear-gradient(180deg, var(--ordo-ink-matte), var(--ordo-ink));
   --shadow-ember: 0 18px 40px -16px color-mix(in oklab, var(--ember) 55%, transparent);
   --shadow-soft: 0 12px 32px -18px color-mix(in oklab, var(--ink) 35%, transparent);
+  --shadow-lift:  0 24px 48px -24px color-mix(in oklab, var(--ink) 45%, transparent);
+
+  /* Design-system aliases — mirror the ordo-* naming from colors_and_type.css */
+  --ordo-ink:         var(--ink);
+  --ordo-ink-matte:   oklch(0.25  0    0);   /* #222222 — matte black logo bg */
+  --ordo-ink-2:       oklch(0.22  0.015 50);
+  --ordo-cream:       var(--cream);
+  --ordo-cream-2:     oklch(0.94  0.012 60);
+  --ordo-ember:       var(--ember);
+  --ordo-ember-deep:  var(--ember-deep);
+  --ordo-ember-soft:  oklch(0.78  0.10  45);
+  --ordo-paper:       oklch(0.985 0.012 82);
+  --ordo-stone-100:   oklch(0.94  0.012 60);
+  --ordo-stone-200:   oklch(0.88  0.012 60);
+  --ordo-stone-300:   oklch(0.78  0.012 55);
+  --ordo-stone-500:   oklch(0.55  0.013 52);
+  --ordo-stone-700:   oklch(0.38  0.013 50);
+  --ordo-stone-900:   oklch(0.20  0.012 50);
+
+  /* Foreground hierarchy */
+  --fg-1:         var(--ink);
+  --fg-2:         oklch(0.45  0.015 50);
+  --fg-3:         oklch(0.55  0.013 52);
+  --fg-on-dark-1: var(--cream);
+  --fg-on-dark-2: color-mix(in oklab, var(--cream) 80%, transparent);
+  --fg-on-dark-3: color-mix(in oklab, var(--cream) 60%, transparent);
 }
 
 .dark {
@@ -151,4 +177,187 @@
   .bg-gradient-ink { background-image: var(--gradient-ink); }
   .shadow-ember { box-shadow: var(--shadow-ember); }
   .shadow-soft { box-shadow: var(--shadow-soft); }
+}
+
+/* ── Design-system component classes ── */
+
+/* Centered max-width container */
+.ow-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+@media (min-width: 768px) {
+  .ow-container { padding-left: 32px; padding-right: 32px; }
+}
+
+/* Signature Ordo eyebrow label */
+.eyebrow-em {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ordo-ember);
+  margin: 0;
+}
+
+/* Display serif helper */
+.h-display-x {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+/* Card with shadow */
+.card-sh {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+}
+
+/* Pill buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 28px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 220ms;
+}
+.btn-ember {
+  background: var(--ordo-ember);
+  color: var(--ordo-cream);
+}
+.btn-ember:hover { transform: scale(1.05); }
+.btn-ink {
+  background: var(--ordo-ink);
+  color: var(--ordo-cream);
+}
+.btn-ink:hover { opacity: 0.9; }
+.btn-outline {
+  background: transparent;
+  border: 1px solid color-mix(in oklab, var(--ordo-ink) 22%, transparent);
+  color: var(--ordo-ink);
+  padding: 13px 22px;
+}
+.btn-outline:hover {
+  background: color-mix(in oklab, var(--ordo-ink) 4%, transparent);
+}
+.btn-outline.on-ink {
+  border-color: color-mix(in oklab, var(--ordo-cream) 22%, transparent);
+  color: var(--ordo-cream);
+}
+.btn-outline.on-ink:hover {
+  background: color-mix(in oklab, var(--ordo-cream) 8%, transparent);
+}
+
+@keyframes ordo-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── Blog prose typography ── */
+/* Replica as regras essenciais do @tailwindcss/typography sem precisar do pacote */
+
+.prose {
+  font-size: 1.125rem;    /* 18px */
+  line-height: 1.75;
+  color: var(--foreground);
+}
+
+.prose p {
+  margin-top: 1.25em;
+  margin-bottom: 1.25em;
+}
+
+.prose p:first-child {
+  margin-top: 0;
+}
+
+.prose h2 {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  margin-top: 2.5em;
+  margin-bottom: 0.75em;
+  color: var(--foreground);
+}
+
+.prose h3 {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-top: 2em;
+  margin-bottom: 0.5em;
+  color: var(--foreground);
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.75em;
+  margin-top: 1em;
+  margin-bottom: 1em;
+}
+
+.prose ul {
+  list-style-type: disc;
+}
+
+.prose ol {
+  list-style-type: decimal;
+}
+
+.prose li {
+  margin-top: 0.4em;
+  margin-bottom: 0.4em;
+  padding-left: 0.25em;
+}
+
+.prose li::marker {
+  color: var(--ember);
+}
+
+.prose strong {
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.prose em {
+  font-style: italic;
+}
+
+.prose blockquote {
+  border-left: 4px solid var(--ember);
+  padding-left: 1.25em;
+  margin-left: 0;
+  margin-right: 0;
+  margin-top: 1.5em;
+  margin-bottom: 1.5em;
+  font-style: italic;
+  color: var(--muted-foreground);
+}
+
+.prose a {
+  color: var(--ember);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.prose a:hover {
+  color: var(--ember-deep);
 }

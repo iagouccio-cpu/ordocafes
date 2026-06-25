@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -6,13 +7,93 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const ORIGIN_ZIP = "05421-000"; // Pinheiros, SP
-const MELHOR_ENVIO_BASE_SANDBOX = "https://sandbox.melhorenvio.com.br";
-const MELHOR_ENVIO_BASE_PROD = "https://melhorenvio.com.br";
+const MELHOR_ENVIO_BASE = "https://melhorenvio.com.br";
+const ME_TOKEN_URL = `${MELHOR_ENVIO_BASE}/oauth/token`;
 
 interface ItemInput {
   weight_grams: number;
   quantity: number;
+}
+
+/** Lê token da tabela e renova se necessário. Fallback: MELHOR_ENVIO_TOKEN secret. */
+async function getAccessToken(): Promise<string> {
+  const admin = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SERVICE_ROLE_KEY")!,
+  );
+
+  const { data: row } = await admin
+    .from("melhor_envio_tokens")
+    .select("access_token, refresh_token, expires_at")
+    .eq("id", 1)
+    .maybeSingle();
+
+  if (row) {
+    const expiresAt = new Date(row.expires_at);
+    const minutesLeft = (expiresAt.getTime() - Date.now()) / 60_000;
+    console.log("ME token minutes left:", Math.round(minutesLeft));
+
+    if (minutesLeft > 60) {
+      return row.access_token; // token still fresh
+    }
+
+    // Renova token
+    const refreshed = await refreshToken(row.refresh_token, admin);
+    if (refreshed) return refreshed;
+    // Se falhou refresh mas ainda não expirou, usa o atual
+    if (minutesLeft > 0) return row.access_token;
+  }
+
+  // Fallback: secret manual
+  const secret = Deno.env.get("MELHOR_ENVIO_TOKEN");
+  if (secret) return secret;
+
+  throw new Error(
+    "Melhor Envio não autorizado. Acesse o link OAuth para autorizar o app.",
+  );
+}
+
+async function refreshToken(
+  existingRefresh: string,
+  admin: ReturnType<typeof createClient>,
+): Promise<string | null> {
+  try {
+    const res = await fetch(ME_TOKEN_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "User-Agent": "Ordo Cafes (contato@ordocafes.com.br)",
+      },
+      body: JSON.stringify({
+        grant_type: "refresh_token",
+        client_id: Deno.env.get("ME_CLIENT_ID"),
+        client_secret: Deno.env.get("ME_CLIENT_SECRET"),
+        refresh_token: existingRefresh,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok || !data.access_token) {
+      console.error("ME refresh failed:", data);
+      return null;
+    }
+
+    const expiresAt = new Date(Date.now() + data.expires_in * 1000);
+    await admin.from("melhor_envio_tokens").upsert({
+      id: 1,
+      access_token: data.access_token,
+      refresh_token: data.refresh_token ?? existingRefresh,
+      expires_at: expiresAt.toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+
+    console.log("ME token refreshed, expires at:", expiresAt.toISOString());
+    return data.access_token;
+  } catch (e) {
+    console.error("ME refresh error:", e);
+    return null;
+  }
 }
 
 serve(async (req) => {
@@ -21,6 +102,27 @@ serve(async (req) => {
   }
 
   try {
+    // Exige usuário autenticado — impede abuso da API do Melhor Envio
+    const authHeader = req.headers.get("authorization")?.replace("Bearer ", "");
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const authClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!,
+      { global: { headers: { Authorization: `Bearer ${authHeader}` } } },
+    );
+    const { data: { user }, error: authErr } = await authClient.auth.getUser(authHeader);
+    if (authErr || !user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const { zip_code, items } = (await req.json()) as {
       zip_code: string;
       items: ItemInput[];
@@ -34,20 +136,8 @@ serve(async (req) => {
       });
     }
 
-    const prodToken = Deno.env.get("MELHOR_ENVIO_TOKEN");
-    const sandboxToken = Deno.env.get("Melhor_envio_sandbox") ?? Deno.env.get("MELHOR_ENVIO_SANDBOX_TOKEN");
-    // Default to production (sandbox host blocks cloud IPs). Override with MELHOR_ENVIO_ENV=sandbox.
-    const useSandbox = Deno.env.get("MELHOR_ENVIO_ENV") === "sandbox";
-    const token = useSandbox ? (sandboxToken ?? prodToken) : (prodToken ?? sandboxToken);
-    if (!token) {
-      return new Response(JSON.stringify({ error: "Melhor Envio não configurado" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const baseUrl = useSandbox ? MELHOR_ENVIO_BASE_SANDBOX : MELHOR_ENVIO_BASE_PROD;
-    console.log("ME debug:", { baseUrl, tokenLen: token.length, tokenPrefix: token.slice(0, 8) });
+    const token = await getAccessToken();
+    const fromCep = (Deno.env.get("ME_FROM_CEP") ?? "05421000").replace(/\D/g, "");
 
     const meHeaders = {
       Authorization: `Bearer ${token}`,
@@ -56,7 +146,7 @@ serve(async (req) => {
       "User-Agent": "Ordo Cafes (contato@ordocafes.com.br)",
     } as Record<string, string>;
 
-    // Aggregate weight and compute dimensions
+    // Agrega peso e computa dimensões do pacote
     const totalWeightKg = items.reduce(
       (sum, it) => sum + (it.weight_grams / 1000) * it.quantity,
       0,
@@ -64,7 +154,7 @@ serve(async (req) => {
     const totalWeight = Math.max(totalWeightKg, 0.1);
 
     const body = {
-      from: { postal_code: ORIGIN_ZIP.replace(/\D/g, "") },
+      from: { postal_code: fromCep },
       to: { postal_code: destZip },
       package: {
         height: 7,
@@ -78,7 +168,9 @@ serve(async (req) => {
       },
     };
 
-    const res = await fetch(`${baseUrl}/api/v2/me/shipment/calculate`, {
+    console.log("ME calculate-shipping:", { fromCep, destZip, totalWeight });
+
+    const res = await fetch(`${MELHOR_ENVIO_BASE}/api/v2/me/shipment/calculate`, {
       method: "POST",
       headers: meHeaders,
       body: JSON.stringify(body),
@@ -108,7 +200,7 @@ serve(async (req) => {
       });
     }
 
-    // Filter out services with errors and map to a clean format
+    // Filtra serviços com erro e mapeia para formato limpo
     const options = (Array.isArray(data) ? data : [])
       .filter((s: any) => !s.error && s.price)
       .map((s: any) => ({

@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-r
 import { useEffect, useState, FormEvent } from "react";
 import { Mail, Lock, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
+import { AuthError } from "@supabase/supabase-js";
 
 type LoginSearch = { redirect?: string };
 
@@ -33,28 +33,25 @@ function LoginPage() {
 
   const redirectTo = search.redirect || "/minha-conta";
 
-  // Se já existe uma sessão (ex.: usuário voltou do callback do Google),
-  // redireciona automaticamente para a página solicitada.
+  // Usa só o listener — ele já emite o estado atual na subscrição,
+  // evitando a race condition entre getSession() e onAuthStateChange.
   useEffect(() => {
-    let cancelled = false;
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (!cancelled && data.session) {
-        navigate({ to: redirectTo });
-      }
-    });
-
     const { data: sub } = supabase.auth.onAuthStateChange((_event, sess) => {
-      if (sess) {
-        navigate({ to: redirectTo });
-      }
+      if (sess) navigate({ to: redirectTo });
     });
-
-    return () => {
-      cancelled = true;
-      sub.subscription.unsubscribe();
-    };
+    return () => sub.subscription.unsubscribe();
   }, [navigate, redirectTo]);
+
+  const loginErrorMessage = (error: AuthError): string => {
+    const msg = error.message.toLowerCase();
+    if (msg.includes("email not confirmed"))
+      return "Confirme seu email antes de entrar. Verifique sua caixa de entrada.";
+    if (msg.includes("invalid login credentials") || msg.includes("invalid password"))
+      return "Email ou senha incorretos.";
+    if (msg.includes("too many requests") || error.status === 429)
+      return "Muitas tentativas. Aguarde alguns minutos e tente novamente.";
+    return "Não foi possível entrar. Tente novamente.";
+  };
 
   const handleEmailLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -63,7 +60,7 @@ function LoginPage() {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (error) {
-      setError("Email ou senha incorretos.");
+      setError(loginErrorMessage(error));
       return;
     }
     navigate({ to: redirectTo });
@@ -76,16 +73,15 @@ function LoginPage() {
     // a nova sessão e navega para a página de destino (ex.: /assinatura/checkout).
     const callbackUrl = new URL("/login", window.location.origin);
     callbackUrl.searchParams.set("redirect", redirectTo);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: callbackUrl.toString(),
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: callbackUrl.toString() },
     });
-    if (result.redirected) return; // browser will redirect away
     setLoading(false);
-    if (result.error) {
+    if (error) {
       setError("Falha ao entrar com Google. Tente novamente.");
-      return;
     }
-    navigate({ to: redirectTo });
+    // Em caso de sucesso, o Supabase redireciona o browser automaticamente
   };
 
   return (
@@ -163,7 +159,13 @@ function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-8 text-center text-sm text-muted-foreground">
+        <p className="mt-4 text-center text-sm text-muted-foreground">
+          <Link to="/esqueci-senha" className="font-semibold text-ember hover:underline">
+            Esqueci minha senha
+          </Link>
+        </p>
+
+        <p className="mt-4 text-center text-sm text-muted-foreground">
           Ainda não tem conta?{" "}
           <Link
             to="/cadastro"

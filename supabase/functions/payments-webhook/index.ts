@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { type StripeEnv, verifyWebhook } from "../_shared/stripe.ts";
+import { notifyOrderPaid } from "../_shared/notify.ts";
 
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -59,7 +60,9 @@ serve(async (req) => {
         const session = event.data.object;
         const orderId = session.metadata?.order_id;
         if (orderId) {
-          await supabase
+          // .select() retorna as linhas afetadas → só notifica se houve transição
+          // (evita e-mail duplicado em reenvios do mesmo evento do Stripe).
+          const { data: updated } = await supabase
             .from("orders")
             .update({
               status: "paid",
@@ -67,8 +70,10 @@ serve(async (req) => {
               updated_at: new Date().toISOString(),
             })
             .eq("id", orderId)
-            .in("status", ["pending", "pending_payment"]);
+            .in("status", ["pending", "pending_payment"])
+            .select("id, total_cents, payment_method, ship_full_name, ship_city, ship_state");
           console.log("order paid:", orderId);
+          if (updated && updated.length > 0) await notifyOrderPaid(supabase, orderId);
         } else {
           console.log("checkout completed (subscription):", session.id);
         }
